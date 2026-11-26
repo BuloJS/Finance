@@ -88,11 +88,11 @@ function hasContent(state) {
   if (!state?.years) return false;
 
   const opening = state.opening || {};
-  if (["livret", "pea", "pel"].some((k) => Number(opening[k]) > 0)) return true;
+  if (["livret", "pea", "pel", "cto"].some((k) => Number(opening[k]) > 0)) return true;
 
   return Object.values(state.years).some((year) =>
     (year?.rows || []).some((row) =>
-      ["base", "rentree", "achats", "livret", "pea", "pel"].some(
+      ["base", "rentree", "achats", "livret", "pea", "pel", "cto"].some(
         (k) => row?.[k] !== null && row?.[k] !== undefined && row?.[k] !== ""
       )
     )

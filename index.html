@@ -56,6 +56,7 @@
   --s1:            #2a78d6;
   --s2:            #eb6834;
   --s3:            #1baf7a;
+  --s4:            #eda100;
   --grid:          #e6e8ef;
   --axis:          #ccd1de;
   --chart-surface: #ffffff;
@@ -110,6 +111,7 @@
     --s1:            #3987e5;
     --s2:            #d95926;
     --s3:            #199e70;
+    --s4:            #c98500;
     --grid:          #242833;
     --axis:          #363b48;
     --chart-surface: #16181f;
@@ -156,6 +158,7 @@
   --s1:            #3987e5;
   --s2:            #d95926;
   --s3:            #199e70;
+  --s4:            #c98500;
   --grid:          #242833;
   --axis:          #363b48;
   --chart-surface: #16181f;
@@ -426,6 +429,10 @@ table.ledger { border-collapse: separate; border-spacing: 0; width: 100%; }
 .ledger thead tr.labels th::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--line-strong);
 }
+
+/* Taux annuels : onze cases sur douze sont vides, la colonne n'a pas besoin de
+   la largeur d'un montant — l'en-tête passe sur deux lignes. */
+.ledger thead tr.labels th.c-rate { white-space: normal; line-height: 1.15; min-width: 58px; width: 58px; }
 
 /* Sticky month column */
 .ledger .c-mois {
@@ -742,16 +749,16 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
             <dt>Invest bonus potentiel</dt>
             <dd><code>Rentrée − Achats</code> — ce que vos mouvements exceptionnels du mois libèrent, ou vous coûtent, <em>en plus</em> de la base.</dd>
             <dt>Affecter une rentrée</dt>
-            <dd>La pastille <strong>→</strong> en bas de la case Rentrée ouvre le détail (elle devient « → affecter » dès qu'un montant est saisi, puis « → Livret » une fois la destination choisie) : chaque ligne peut recevoir une <strong>destination</strong> (Livret, PEA ou PEL). Son montant rejoint alors le cumul de cette enveloppe et produit des intérêts avec elle. Sans destination, la rentrée ne compte que dans l'Invest bonus potentiel. L'Investissement ne change pas : l'argent n'est pas compté deux fois.</dd>
+            <dd>La pastille <strong>→</strong> en bas de la case Rentrée ouvre le détail (elle devient « → affecter » dès qu'un montant est saisi, puis « → Livret » une fois la destination choisie) : chaque ligne peut recevoir une <strong>destination</strong> (Livret, PEA, PEL ou CTO). Son montant rejoint alors le cumul de cette enveloppe et produit des intérêts avec elle. Sans destination, la rentrée ne compte que dans l'Invest bonus potentiel. L'Investissement ne change pas : l'argent n'est pas compté deux fois.</dd>
             <dt>Investissement</dt>
-            <dd><code>(Livret + PEA + PEL) + Invest bonus potentiel</code> — ce que le mois a réellement mis de côté, une fois le bonus pris en compte. Vert au-dessus de zéro, rouge en dessous : sous zéro, vos achats exceptionnels ont mangé plus que ce que vous avez investi.</dd>
+            <dd><code>(Livret + PEA + PEL + CTO) + Invest bonus potentiel</code> — ce que le mois a réellement mis de côté, une fois le bonus pris en compte. Vert au-dessus de zéro, rouge en dessous : sous zéro, vos achats exceptionnels ont mangé plus que ce que vous avez investi.</dd>
             <dd style="margin-top:6px;color:var(--ink-3)">La <strong>Base</strong> ne rentre pas dans ce calcul : elle sert d'objectif, suivi par la jauge « Base d'épargne » et par le repère sur le graphique mensuel.</dd>
             <dt>Cumul (par enveloppe)</dt>
-            <dd><code>cumul = cumul<sub>m-1</sub> × (1 + taux/12) + versement<sub>m</sub></code> — les intérêts courent sur l'encours du mois précédent, le taux saisi étant annuel.</dd>
+            <dd><code>cumul = cumul<sub>m-1</sub> × (1 + taux/12) + versement<sub>m</sub></code> pour le PEA et le CTO. Livret et PEL ne reçoivent leurs intérêts qu'en décembre (voir « Saisie »). Les rentrées affectées à une enveloppe s'ajoutent au versement du mois.</dd>
             <dt>Total</dt>
-            <dd>Cumul Livret + Cumul PEA + Cumul PEL — le patrimoine à la fin du mois.</dd>
+            <dd>Cumul Livret + Cumul PEA + Cumul PEL + Cumul CTO — le patrimoine à la fin du mois.</dd>
             <dt>Somme par an</dt>
-            <dd>Cumul des versements depuis janvier. La ligne de décembre donne le total versé sur l'année.</dd>
+            <dd>Tout ce qui est entré dans les enveloppes depuis janvier : les versements saisis <em>et</em> les rentrées affectées. La ligne de décembre donne le total de l'année ; en décembre, Total − Somme par an − report de l'année précédente = les intérêts gagnés.</dd>
           </dl>
         </div>
         <div>
@@ -761,15 +768,16 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
             <label>Livret <input class="num" id="open-livret" inputmode="decimal"></label>
             <label>PEA <input class="num" id="open-pea" inputmode="decimal"></label>
             <label>PEL <input class="num" id="open-pel" inputmode="decimal"></label>
+            <label>CTO <input class="num" id="open-cto" inputmode="decimal"></label>
           </div>
         </div>
         <div>
           <h3>Saisie</h3>
           <dl>
             <dt>Taux</dt>
-            <dd>Un taux saisi vaut pour les mois suivants tant qu'un autre ne le remplace pas — inutile de le retaper chaque mois.</dd>
+            <dd>Un taux est <strong>annuel</strong> : il se saisit une seule fois, sur la ligne de décembre, et vaut pour les douze mois de l'année. Laissé vide, il reprend celui de l'année précédente.</dd>
             <dt>Quand les intérêts tombent</dt>
-            <dd>Livret et PEL : les intérêts s'accumulent chaque mois mais ne sont versés qu'en <strong>décembre</strong>, comme à la banque. Les cumuls de janvier à novembre sont donc plats si vous ne versez rien — c'est normal. PEA : le taux est une hypothèse de performance de marché, appliquée en continu.</dd>
+            <dd>Livret et PEL : les intérêts s'accumulent chaque mois mais ne sont versés qu'en <strong>décembre</strong>, comme à la banque. Les cumuls de janvier à novembre sont donc plats si vous ne versez rien — c'est normal. PEA et CTO : le taux est une hypothèse de performance de marché, appliquée en continu.</dd>
             <dt>Formats acceptés</dt>
             <dd><code>1200</code>, <code>1 200,50</code>, <code>1200.5</code>, <code>-80</code></dd>
             <dt>Sauvegarde</dt>
@@ -836,6 +844,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     { key: "livret",  label: "Livret",                  group: "Versements",  kind: "money", edit: true },
     { key: "pea",     label: "PEA",                     group: "Versements",  kind: "money", edit: true },
     { key: "pel",     label: "PEL",                     group: "Versements",  kind: "money", edit: true },
+    { key: "cto",     label: "CTO",                     group: "Versements",  kind: "money", edit: true },
     { key: "invest",  label: "Investissement",          group: "Trésorerie",  kind: "money", calc: true, signed: true },
     { key: "rentree", label: "Rentrée",                 group: "Trésorerie",  kind: "money", edit: true, tone: "in", note: true },
     { key: "achats",  label: "Achats",                  group: "Trésorerie",  kind: "money", edit: true, tone: "out", note: true },
@@ -843,9 +852,11 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     { key: "tLivret", label: "Taux Livret",             group: "Taux annuel", kind: "rate",  edit: true },
     { key: "tPea",    label: "Taux PEA",                group: "Taux annuel", kind: "rate",  edit: true },
     { key: "tPel",    label: "Taux PEL",                group: "Taux annuel", kind: "rate",  edit: true },
+    { key: "tCto",    label: "Taux CTO",                group: "Taux annuel", kind: "rate",  edit: true },
     { key: "cLivret", label: "Cumul Livret",            group: "Cumuls",      kind: "money", calc: true },
     { key: "cPea",    label: "Cumul PEA",               group: "Cumuls",      kind: "money", calc: true },
     { key: "cPel",    label: "Cumul PEL",               group: "Cumuls",      kind: "money", calc: true },
+    { key: "cCto",    label: "Cumul CTO",               group: "Cumuls",      kind: "money", calc: true },
     { key: "total",   label: "Total",                   group: "Bilan",       kind: "money", calc: true, strong: true },
     { key: "annee",   label: "Somme par an",            group: "Bilan",       kind: "money", calc: true }
   ];
@@ -853,12 +864,17 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
   var EDIT_KEYS = COLS.filter(function (c) { return c.edit; }).map(function (c) { return c.key; });
   var COL_BY_KEY = {};
   COLS.forEach(function (c) { COL_BY_KEY[c.key] = c; });
-  var RATE_TO_ENVELOPE = { tLivret: "livret", tPea: "pea", tPel: "pel" };
+  var RATE_TO_ENVELOPE = { tLivret: "livret", tPea: "pea", tPel: "pel", tCto: "cto" };
+  var RATE_KEYS = ["tLivret", "tPea", "tPel", "tCto"];
+  // Un taux est annuel : il se saisit une seule fois par an, sur la ligne de
+  // décembre, et vaut pour les douze mois. Vide, il reprend celui de l'année
+  // précédente.
+  var RATE_ROW = 11;
   var STORAGE_KEY = "compta.epargne.v1";
 
   function emptyRow() {
-    return { base: null, livret: null, pea: null, pel: null, rentree: null, achats: null,
-             tLivret: null, tPea: null, tPel: null };
+    return { base: null, livret: null, pea: null, pel: null, cto: null, rentree: null, achats: null,
+             tLivret: null, tPea: null, tPel: null, tCto: null };
   }
   function emptyYear() {
     var rows = [], i;
@@ -868,12 +884,13 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
 
   function defaultState() {
     var y = String(new Date().getFullYear());
-    var st = { version: 1, theme: "system", opening: { livret: 0, pea: 0, pel: 0 }, current: y, years: {} };
+    var st = { version: 1, theme: "system", opening: { livret: 0, pea: 0, pel: 0, cto: 0 }, current: y, years: {} };
     st.years[y] = emptyYear();
     // Seed the current rates once so the cumuls mean something from the first keystroke.
-    st.years[y].rows[0].tLivret = 3;
-    st.years[y].rows[0].tPea = 5;
-    st.years[y].rows[0].tPel = 2;
+    st.years[y].rows[RATE_ROW].tLivret = 3;
+    st.years[y].rows[RATE_ROW].tPea = 5;
+    st.years[y].rows[RATE_ROW].tPel = 2;
+    st.years[y].rows[RATE_ROW].tCto = 5;
     return st;
   }
 
@@ -917,9 +934,9 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
   // rejoint alors le cumul de celle-ci. Sans destination, elle ne compte que
   // dans l'Invest bonus potentiel, comme avant.
   //   row.details.rentree = [{ label: "Prime", amount: 800, dest: "livret" }, …]
-  var DEST_KEYS = ["livret", "pea", "pel"];
-  var DEST_LABELS = { livret: "Livret", pea: "PEA", pel: "PEL" };
-  var DEST_SHORT = { livret: "Livret", pea: "PEA", pel: "PEL" };
+  var DEST_KEYS = ["livret", "pea", "pel", "cto"];
+  var DEST_LABELS = { livret: "Livret", pea: "PEA", pel: "PEL", cto: "CTO" };
+  var DEST_SHORT = { livret: "Livret", pea: "PEA", pel: "PEL", cto: "CTO" };
   var DEST_COLUMNS = { rentree: true };
 
   /** Ne garde que ce qui a la bonne forme, et renvoie null si rien ne reste. */
@@ -945,7 +962,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
 
   /** Part de la Rentrée d'une ligne affectée à chaque enveloppe. */
   function allocationsFor(row) {
-    var out = { livret: 0, pea: 0, pel: 0 };
+    var out = { livret: 0, pea: 0, pel: 0, cto: 0 };
     var items = detailsFor(row, "rentree");
     if (items) items.forEach(function (item) {
       if (item.dest && out.hasOwnProperty(item.dest)) out[item.dest] += Number(item.amount) || 0;
@@ -979,6 +996,17 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
         var details = cleanDetails(s.details);
         if (details) year.rows[i].details = details;
       }
+      // Les taux se saisissaient mois par mois ; ils sont désormais annuels, sur
+      // la ligne de décembre. Un ancien fichier garde son taux : le dernier
+      // saisi de l'année passe en décembre, les autres sont vidés.
+      RATE_KEYS.forEach(function (k) {
+        if (year.rows[RATE_ROW][k] == null) {
+          for (var i = RATE_ROW - 1; i >= 0; i--) {
+            if (year.rows[i][k] != null) { year.rows[RATE_ROW][k] = year.rows[i][k]; break; }
+          }
+        }
+        for (var j = 0; j < RATE_ROW; j++) year.rows[j][k] = null;
+      });
       st.years[y] = year;
     });
     if (!Object.keys(st.years).length) st.years[String(new Date().getFullYear())] = emptyYear();
@@ -986,7 +1014,8 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       st.opening = {
         livret: Number(raw.opening.livret) || 0,
         pea: Number(raw.opening.pea) || 0,
-        pel: Number(raw.opening.pel) || 0
+        pel: Number(raw.opening.pel) || 0,
+        cto: Number(raw.opening.cto) || 0
       };
     }
     st.theme = raw.theme === "light" || raw.theme === "dark" ? raw.theme : "system";
@@ -1043,44 +1072,54 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
   var ENVELOPES = [
     { key: "livret", cumul: "cLivret", rate: "tLivret", label: "Livret", color: "--s1", annualCredit: true },
     { key: "pea",    cumul: "cPea",    rate: "tPea",    label: "PEA",    color: "--s2", annualCredit: false },
-    { key: "pel",    cumul: "cPel",    rate: "tPel",    label: "PEL",    color: "--s3", annualCredit: true }
+    { key: "pel",    cumul: "cPel",    rate: "tPel",    label: "PEL",    color: "--s3", annualCredit: true },
+    // Compte-titres ordinaire : comme le PEA, son taux est une hypothèse de
+    // performance de marché, appliquée en continu et non un intérêt crédité.
+    { key: "cto",    cumul: "cCto",    rate: "tCto",    label: "CTO",    color: "--s4", annualCredit: false }
   ];
+
+  /** Un objet { livret: 0, pea: 0, … } : une valeur par enveloppe. */
+  function perEnvelope(value) {
+    var o = {};
+    ENVELOPES.forEach(function (e) { o[e.key] = value; });
+    return o;
+  }
 
   // Carry-in for a year: December of the previous year in the book — balances *and*
   // the rates in force — chained from the opening balances.
   function carryInFor(year) {
     var years = sortedYears();
-    var bal = {
-      livret: state.opening.livret || 0,
-      pea: state.opening.pea || 0,
-      pel: state.opening.pel || 0,
-      rates: { livret: 0, pea: 0, pel: 0 }
-    };
+    var bal = { rates: perEnvelope(0) };
+    ENVELOPES.forEach(function (e) { bal[e.key] = state.opening[e.key] || 0; });
     for (var i = 0; i < years.length; i++) {
       if (years[i] === year) return bal;
       var c = computeYear(years[i], bal);
-      bal = { livret: c.end.livret, pea: c.end.pea, pel: c.end.pel, rates: c.lastRates };
+      bal = { rates: c.lastRates };
+      ENVELOPES.forEach(function (e) { bal[e.key] = c.end[e.key]; });
     }
     return bal;
   }
 
   function computeYear(year, carryIn) {
     var rows = state.years[year].rows;
-    var bal = { livret: carryIn.livret, pea: carryIn.pea, pel: carryIn.pel };
+    var bal = {};
+    ENVELOPES.forEach(function (e) { bal[e.key] = carryIn[e.key] || 0; });
     var inherited = carryIn.rates || {};
-    // Copied, not aliased — this object is mutated month by month.
-    var lastRate = {
-      livret: inherited.livret || 0,
-      pea: inherited.pea || 0,
-      pel: inherited.pel || 0
-    };
+    // Un seul taux par enveloppe pour toute l'année : celui de la ligne de
+    // décembre, ou à défaut celui de l'année précédente. Il vaut dès janvier —
+    // saisi en décembre, il ne doit pas laisser les onze mois d'avant à 0 %.
+    var rate = {};
+    ENVELOPES.forEach(function (e) {
+      var entered = rows[RATE_ROW][e.rate];
+      rate[e.key] = entered != null ? entered : (inherited[e.key] || 0);
+    });
     // Intérêts acquis mais pas encore versés, pour les enveloppes créditées
     // une fois l'an. Remis à zéro à chaque année : le versement de décembre
     // rejoint le solde, qui devient le report de l'année suivante.
-    var accrued = { livret: 0, pea: 0, pel: 0 };
+    var accrued = perEnvelope(0);
     var out = [];
-    var runningDeposits = 0;
-    var sum = { base: 0, versements: 0, allocated: 0, rentree: 0, achats: 0, bonus: 0, invest: 0, monthsSaved: 0 };
+    var runningEntered = 0;
+    var sum = { base: 0, versements: 0, allocated: 0, entered: 0, rentree: 0, achats: 0, bonus: 0, invest: 0, monthsSaved: 0 };
 
     for (var m = 0; m < 12; m++) {
       var r = rows[m];
@@ -1090,9 +1129,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       var allocatedTotal = 0;
 
       ENVELOPES.forEach(function (e) {
-        var rate = r[e.rate];
-        if (rate != null) lastRate[e.key] = rate;
-        var effRate = lastRate[e.key];
+        var effRate = rate[e.key];
         var dep = r[e.key] || 0;
         // Rentrée affectée à cette enveloppe : elle grossit le solde mais n'est
         // pas un versement saisi, donc ni Investissement ni la jauge de la
@@ -1126,7 +1163,10 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       var base = r.base || 0;
       var rentree = r.rentree || 0;
       var achats = r.achats || 0;
-      runningDeposits += depositsTotal;
+      // Tout ce qui est entré dans les enveloppes depuis janvier : les versements
+      // saisis et les rentrées affectées. C'est la base de « Somme par an », de
+      // sorte que Total − Somme par an − report = les intérêts.
+      runningEntered += depositsTotal + allocatedTotal;
 
       line.month = m;
       line.filled = EDIT_KEYS.some(function (k) { return r[k] != null && !/^t[A-Z]/.test(k); });
@@ -1140,17 +1180,18 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       // was invested.
       line.bonus = rentree - achats;
       line.invest = depositsTotal + line.bonus;
-      line.total = line.cumuls.livret + line.cumuls.pea + line.cumuls.pel;
-      line.annee = runningDeposits;
+      line.total = ENVELOPES.reduce(function (t, e) { return t + line.cumuls[e.key]; }, 0);
+      line.annee = runningEntered;
 
       sum.base += base;
       sum.versements += depositsTotal;
       sum.allocated += allocatedTotal;
+      sum.entered += depositsTotal + allocatedTotal;
       sum.rentree += rentree;
       sum.achats += achats;
       sum.bonus += line.bonus;
       sum.invest += line.invest;
-      if (depositsTotal > 0) sum.monthsSaved++;
+      if (depositsTotal + allocatedTotal > 0) sum.monthsSaved++;
 
       out.push(line);
     }
@@ -1159,10 +1200,10 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       lines: out,
       sum: sum,
       start: carryIn,
-      end: { livret: bal.livret, pea: bal.pea, pel: bal.pel },
-      startTotal: carryIn.livret + carryIn.pea + carryIn.pel,
-      endTotal: bal.livret + bal.pea + bal.pel,
-      lastRates: lastRate
+      end: bal,
+      startTotal: ENVELOPES.reduce(function (t, e) { return t + (carryIn[e.key] || 0); }, 0),
+      endTotal: ENVELOPES.reduce(function (t, e) { return t + bal[e.key]; }, 0),
+      lastRates: rate
     };
   }
 
@@ -1213,6 +1254,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       var th = el("th", null, c.label);
       th.scope = "col";
       if (c.key === "mois") th.className = "c-mois";
+      if (c.kind === "rate") th.className = "c-rate";
       if (c.tone) th.className = (th.className ? th.className + " " : "") + "t-" + c.tone;
       labels.appendChild(th);
     });
@@ -1243,6 +1285,10 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
           var span = el("span", "calc", "—");
           td.appendChild(span);
           rowCells[c.key] = span;
+        } else if (c.kind === "rate" && m !== RATE_ROW) {
+          // Taux annuel : rien à saisir sur les onze autres mois.
+          td.className = "is-calc";
+          rowCells[c.key] = null;
         } else {
           if (c.tone) td.className = "t-" + c.tone;
           var input = el("input", "cell-input");
@@ -1347,7 +1393,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
         btn.classList.toggle("has-note", Boolean(items));
         btn.title = items
           ? items.length + (items.length > 1 ? " lignes détaillées" : " ligne détaillée")
-          : (DEST_COLUMNS[k] ? "Détailler ou affecter à Livret / PEA / PEL" : "Détailler ce montant");
+          : (DEST_COLUMNS[k] ? "Détailler ou affecter à Livret / PEA / PEL / CTO" : "Détailler ce montant");
         if (DEST_COLUMNS[k]) {
           var al = allocationsFor(rows[m]);
           var to = DEST_KEYS.filter(function (d) { return al[d]; });
@@ -1371,6 +1417,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       paintValue(rowCells.cLivret, line.cumuls.livret, { dashIfZero: true });
       paintValue(rowCells.cPea, line.cumuls.pea, { dashIfZero: true });
       paintValue(rowCells.cPel, line.cumuls.pel, { dashIfZero: true });
+      paintValue(rowCells.cCto, line.cumuls.cto, { dashIfZero: true });
       paintValue(rowCells.total, line.total, { dashIfZero: true });
       paintValue(rowCells.annee, line.annee, { dashIfZero: true });
     }
@@ -1380,6 +1427,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     footEls.livret.textContent = fmtMoney(round2(sumKey("livret")));
     footEls.pea.textContent = fmtMoney(round2(sumKey("pea")));
     footEls.pel.textContent = fmtMoney(round2(sumKey("pel")));
+    footEls.cto.textContent = fmtMoney(round2(sumKey("cto")));
     footEls.invest.textContent = fmtMoney(round2(s.invest));
     footEls.invest.style.color = s.invest < -0.005 ? "var(--neg)" : (s.invest > 0.005 ? "var(--pos)" : "");
     footEls.rentree.textContent = fmtMoney(round2(s.rentree));
@@ -1388,11 +1436,13 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     footEls.tLivret.textContent = view.lastRates.livret ? fmtRate(view.lastRates.livret) : "—";
     footEls.tPea.textContent = view.lastRates.pea ? fmtRate(view.lastRates.pea) : "—";
     footEls.tPel.textContent = view.lastRates.pel ? fmtRate(view.lastRates.pel) : "—";
+    footEls.tCto.textContent = view.lastRates.cto ? fmtRate(view.lastRates.cto) : "—";
     footEls.cLivret.textContent = fmtMoney(round2(last.cumuls.livret));
     footEls.cPea.textContent = fmtMoney(round2(last.cumuls.pea));
     footEls.cPel.textContent = fmtMoney(round2(last.cumuls.pel));
+    footEls.cCto.textContent = fmtMoney(round2(last.cumuls.cto));
     footEls.total.textContent = fmtMoney(round2(last.total));
-    footEls.annee.textContent = fmtMoney(round2(s.versements));
+    footEls.annee.textContent = fmtMoney(round2(s.entered));
   }
 
   function sumKey(k) {
@@ -1439,11 +1489,17 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     var order = EDIT_KEYS;
     var ci = order.indexOf(k) + dCol;
     var ri = m + dRow;
-    if (ci < 0) { ci = order.length - 1; ri -= 1; }
-    if (ci > order.length - 1) { ci = 0; ri += 1; }
-    if (ri < 0 || ri > 11) return;
-    var next = cells[ri][order[ci]];
-    if (next) { next.focus(); }
+    // Les cases de taux n'existent qu'en décembre : on avance jusqu'à la
+    // prochaine vraie case de saisie plutôt que de s'arrêter sur un trou.
+    for (var guard = 0; guard < 24; guard++) {
+      if (ci < 0) { ci = order.length - 1; ri -= 1; }
+      if (ci > order.length - 1) { ci = 0; ri += 1; }
+      if (ri < 0 || ri > 11) return;
+      var next = cells[ri][order[ci]];
+      if (next) { next.focus(); return; }
+      ri += dRow;
+      ci += dCol;
+    }
   }
 
   function onCellKey(e) {
@@ -1463,9 +1519,30 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     }
   }
 
+  /**
+   * Recopie une case d'une ligne vers une autre. Pour une colonne à détail
+   * (Rentrée, Achats), le détail suit le montant : sinon la case prendrait la
+   * valeur de la source alors que l'ancien détail — et ses destinations —
+   * continuerait de compter, et le tableau afficherait un montant qui ne
+   * correspond plus à ce qui entre dans les enveloppes.
+   */
+  function copyCell(src, dst, key) {
+    dst[key] = src[key];
+    if (NOTE_KEYS.indexOf(key) === -1) return;
+    var items = detailsFor(src, key);
+    if (items) {
+      dst.details = dst.details || {};
+      dst.details[key] = JSON.parse(JSON.stringify(items));
+    } else if (dst.details) {
+      delete dst.details[key];
+      if (!Object.keys(dst.details).length) delete dst.details;
+    }
+  }
+
   function fillDown(fromRow, key, value) {
     var rows = state.years[state.current].rows;
-    for (var m = fromRow; m < 12; m++) rows[m][key] = value;
+    rows[fromRow][key] = value;
+    for (var m = fromRow + 1; m < 12; m++) copyCell(rows[fromRow], rows[m], key);
     save();
     render();
   }
@@ -1495,11 +1572,11 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     // Months where something was actually placed — a base filled in for the whole
     // year up front must not dilute the monthly average.
     var monthsSaved = s.monthsSaved;
-    var perMonth = monthsSaved ? s.versements / monthsSaved : 0;
+    var perMonth = monthsSaved ? s.entered / monthsSaved : 0;
     var placed = s.base > 0 ? (s.versements / s.base) * 100 : 0;
     // Ce qui est entré dans les enveloppes sans être un intérêt : les versements
     // saisis et les rentrées affectées.
-    var gain = view.endTotal - view.startTotal - s.versements - s.allocated;
+    var gain = view.endTotal - view.startTotal - s.entered;
 
     var host = $("summary");
     host.innerHTML = "";
@@ -1507,7 +1584,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     host.appendChild(tile({
       cls: "hero",
       label: "Épargne " + state.current,
-      value: fmtCompact(s.versements),
+      value: fmtCompact(s.entered),
       foot: monthsSaved
         ? "Sur <strong>" + monthsSaved + "</strong> mois · <strong>" + fmtCompact(perMonth) + "</strong> par mois"
         : "Saisissez un premier mois pour démarrer"
@@ -1763,7 +1840,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     $("effort-sub").textContent = months ? "moy. " + fmtCompact(view.sum.versements / months) + " / mois" : "";
 
     if (peak <= 0) {
-      host.appendChild(el("div", "empty-chart", "Renseignez vos versements Livret, PEA ou PEL pour voir la répartition mois par mois."));
+      host.appendChild(el("div", "empty-chart", "Renseignez vos versements Livret, PEA, PEL ou CTO pour voir la répartition mois par mois."));
       return;
     }
 
@@ -1942,7 +2019,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     renderSummary();
     drawWealth();
     drawEffort();
-    ["livret", "pea", "pel"].forEach(function (k) {
+    ENVELOPES.forEach(function (e) { var k = e.key;
       var input = $("open-" + k);
       if (input === document.activeElement) return;
       input.value = state.opening[k] ? fmtMoney(state.opening[k]) : "";
@@ -1984,10 +2061,12 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     for (var m = 0; m < 12; m++) {
       var r = state.years[state.current].rows[m], l = view.lines[m];
       lines.push([
-        MONTHS[m], fr(r.base || 0), fr(r.livret || 0), fr(r.pea || 0), fr(r.pel || 0), fr(l.invest),
+        MONTHS[m], fr(r.base || 0), fr(r.livret || 0), fr(r.pea || 0), fr(r.pel || 0), fr(r.cto || 0), fr(l.invest),
         fr(r.rentree || 0), fr(r.achats || 0), fr(l.bonus),
-        fr(l.rates.livret), fr(l.rates.pea), fr(l.rates.pel),
-        fr(l.cumuls.livret), fr(l.cumuls.pea), fr(l.cumuls.pel),
+        // Le taux est annuel : il n'a de sens que sur la ligne de décembre.
+        m === RATE_ROW ? fr(l.rates.livret) : "", m === RATE_ROW ? fr(l.rates.pea) : "",
+        m === RATE_ROW ? fr(l.rates.pel) : "", m === RATE_ROW ? fr(l.rates.cto) : "",
+        fr(l.cumuls.livret), fr(l.cumuls.pea), fr(l.cumuls.pel), fr(l.cumuls.cto),
         fr(l.total), fr(l.annee)
       ].join(sep));
     }
@@ -2035,7 +2114,10 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       closeMenu();
       var rows = state.years[state.current].rows;
       for (var m = 1; m < 12; m++) {
-        EDIT_KEYS.forEach(function (k) { rows[m][k] = rows[0][k]; });
+        EDIT_KEYS.forEach(function (k) {
+          // Les taux sont annuels (ligne de décembre) : janvier n'en a pas à recopier.
+          if (RATE_KEYS.indexOf(k) === -1) copyCell(rows[0], rows[m], k);
+        });
       }
       save();
       render();
@@ -2072,7 +2154,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       render();
     });
 
-    ["livret", "pea", "pel"].forEach(function (k) {
+    ENVELOPES.forEach(function (e) { var k = e.key;
       var input = $("open-" + k);
       input.addEventListener("focus", function () { input.value = state.opening[k] ? String(state.opening[k]).replace(".", ",") : ""; });
       input.addEventListener("blur", function () {
