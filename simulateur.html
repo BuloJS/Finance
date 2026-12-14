@@ -7,73 +7,264 @@
 <!-- Accès réservé au compte unique : masque la page, puis vérifie la session -->
 <script>document.documentElement.style.visibility = "hidden";</script>
 <script type="module" src="assets/guard.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+// Même thème que Compta : on lit le réglage enregistré par l'appli (clair, sombre ou
+// celui du système) sans jamais y écrire. Il se change depuis le bouton Thème de Compta.
+(function () {
+  function apply() {
+    var theme = "system";
+    try { theme = JSON.parse(localStorage.getItem("compta.epargne.v1") || "{}").theme || "system"; } catch (e) {}
+    if (theme === "light" || theme === "dark") document.documentElement.setAttribute("data-theme", theme);
+    else document.documentElement.removeAttribute("data-theme");
+  }
+  apply();
+  window.addEventListener("storage", function (e) { if (e.key === "compta.epargne.v1") apply(); });
+})();
+</script>
 <style>
-body{margin:0;background:#f6f7f9}
-input:focus-visible,button:focus-visible{outline:2px solid #257de0;outline-offset:2px}
-input[type=range]{accent-color:#257de0}
-button:hover{background:#f0f2f5}
-.retour{position:absolute;top:12px;left:48px;font:500 13px Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:#666666;text-decoration:none}
-.retour:hover{color:#191919}
+/* Jetons de couleur et de police : repris de index.html, pour que le simulateur ait le
+   thème de Compta (clair, sombre, ou celui du système) */
+:root {
+  color-scheme: light;
+
+  --bg:            #f1f3f7;
+  --surface:       #ffffff;
+  --surface-2:     #f7f8fb;
+  --surface-3:     #eceef4;
+
+  --ink:           #14161f;
+  --ink-2:         #565b6b;
+  --ink-3:         #878d9e;
+
+  --line:          #e3e6ee;
+  --line-strong:   #ccd1de;
+  --calc-wash:     rgba(20,22,31,.030);
+
+  --accent:        #4b45d6;
+  --accent-ink:    #3a34b8;
+  --accent-soft:   #ecebfe;
+  --accent-line:   #c9c6f7;
+
+  --pos:           #0a6b0a;
+  --neg:           #b32b2b;
+
+  --in-bg:         rgba(12,163,12,.055);
+  --in-hd:         rgba(12,163,12,.15);
+  --in-ink:        #0a6b0a;
+  --out-bg:        rgba(208,59,59,.05);
+  --out-hd:        rgba(208,59,59,.14);
+  --out-ink:       #a92e2e;
+  --bonus-bg:      rgba(250,178,25,.10);
+  --bonus-hd:      rgba(250,178,25,.30);
+  --bonus-ink:     #8a5a00;
+
+  --s1:            #2a78d6;
+  --s2:            #eb6834;
+  --s3:            #1baf7a;
+  --s4:            #eda100;
+  --s5:            #e87ba4;
+  --s6:            #008300;
+  --grid:          #e6e8ef;
+  --axis:          #ccd1de;
+  --chart-surface: #ffffff;
+
+  --shadow:        0 1px 2px rgba(20,22,31,.05), 0 8px 24px -12px rgba(20,22,31,.18);
+  --shadow-sticky: 8px 0 12px -10px rgba(20,22,31,.30);
+
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --row-h: 34px;
+  --hd-1: 28px;
+  --hd-2: 38px;
+  --radius: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg:            #0d0e13;
+    --surface:       #16181f;
+    --surface-2:     #1b1d26;
+    --surface-3:     #232630;
+
+    --ink:           #f0f1f6;
+    --ink-2:         #a4aaba;
+    --ink-3:         #757b8c;
+
+    --line:          #262a34;
+    --line-strong:   #363b48;
+    --calc-wash:     rgba(255,255,255,.035);
+
+    --accent:        #8f8bfb;
+    --accent-ink:    #a9a6fc;
+    --accent-soft:   #211f45;
+    --accent-line:   #3a3672;
+
+    --pos:           #3fbf3f;
+    --neg:           #f08787;
+
+    --in-bg:         rgba(12,163,12,.075);
+    --in-hd:         rgba(12,163,12,.20);
+    --in-ink:        #5cc35c;
+    --out-bg:        rgba(208,59,59,.085);
+    --out-hd:        rgba(208,59,59,.22);
+    --out-ink:       #ef8b8b;
+    --bonus-bg:      rgba(250,178,25,.07);
+    --bonus-hd:      rgba(250,178,25,.20);
+    --bonus-ink:     #e2ac52;
+
+    --s1:            #3987e5;
+    --s2:            #d95926;
+    --s3:            #199e70;
+    --s4:            #c98500;
+    --s5:            #d55181;
+    --s6:            #008300;
+    --grid:          #242833;
+    --axis:          #363b48;
+    --chart-surface: #16181f;
+
+    --shadow:        0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.8);
+    --shadow-sticky: 8px 0 12px -10px rgba(0,0,0,.6);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg:            #0d0e13;
+  --surface:       #16181f;
+  --surface-2:     #1b1d26;
+  --surface-3:     #232630;
+
+  --ink:           #f0f1f6;
+  --ink-2:         #a4aaba;
+  --ink-3:         #757b8c;
+
+  --line:          #262a34;
+  --line-strong:   #363b48;
+  --calc-wash:     rgba(255,255,255,.035);
+
+  --accent:        #8f8bfb;
+  --accent-ink:    #a9a6fc;
+  --accent-soft:   #211f45;
+  --accent-line:   #3a3672;
+
+  --pos:           #3fbf3f;
+  --neg:           #f08787;
+
+  --in-bg:         rgba(12,163,12,.075);
+  --in-hd:         rgba(12,163,12,.20);
+  --in-ink:        #5cc35c;
+  --out-bg:        rgba(208,59,59,.085);
+  --out-hd:        rgba(208,59,59,.22);
+  --out-ink:       #ef8b8b;
+  --bonus-bg:      rgba(250,178,25,.07);
+  --bonus-hd:      rgba(250,178,25,.20);
+  --bonus-ink:     #e2ac52;
+
+  --s1:            #3987e5;
+  --s2:            #d95926;
+  --s3:            #199e70;
+  --s4:            #c98500;
+  --s5:            #d55181;
+  --s6:            #008300;
+  --grid:          #242833;
+  --axis:          #363b48;
+  --chart-surface: #16181f;
+
+  --shadow:        0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.8);
+  --shadow-sticky: 8px 0 12px -10px rgba(0,0,0,.6);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=range] { accent-color: var(--accent); }
+button:hover { background: var(--surface-3); }
+
+/* Chiffres : la même chasse fixe que dans Compta */
+#app [style*="tabular-nums"],
+#app [style*="font-size: 28px"],
+#app [style*="font-size: 20px; font-weight: 650"] { font-family: var(--mono); }
+
+/* Barre du haut, celle de Compta */
+.topbar { position: sticky; top: 0; z-index: 40; padding: 0 48px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.topbar-inner { max-width: 1240px; margin: 0 auto; padding: 12px 0; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; color: inherit; text-decoration: none; }
+.brand .name { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.brand .sub { color: var(--ink-3); font-size: 12px; }
+.btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); border-radius: 8px; padding: 6px 11px; font: inherit; font-size: 12.5px; text-decoration: none; cursor: pointer; transition: border-color .12s, color .12s; white-space: nowrap; }
+.btn:hover { color: var(--ink); border-color: var(--ink-3); background: var(--surface); }
+
 /* Petits écrans : le gabarit prévoit 48 px de marge de chaque côté et une colonne de
    340 px minimum, soit plus de 390 px — la page débordait. On resserre les marges. */
-@media (max-width:640px){#app>div{padding-left:16px !important;padding-right:16px !important}#app div[style*="flex: 1 1 340px"]{min-width:0}.retour{left:16px}}
+@media (max-width: 640px) {
+  .topbar { padding: 0 16px; }
+  #app > div { padding-left: 16px !important; padding-right: 16px !important; }
+  #app div[style*="flex: 1 1 340px"] { min-width: 0; }
+}
+
 </style>
 </head>
-<body style="position: relative">
-<a class="retour" href="index.html">← Compta</a>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="index.html"><span class="name">Compta</span><span class="sub">simulateur de portefeuille</span></a>
+  <a class="btn" href="index.html">← Retour à Compta</a>
+</div></header>
 <div id="app"></div>
 
 <!-- Gabarit du simulateur, repris du canevas « Simulateur épargne et investissement » -->
 <script type="text/x-template" id="tpl">
-<div style="box-sizing: border-box; width: 100%; min-height: 100%; background: #f6f7f9; color: #191919; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; padding: 40px 48px 64px">
+<div style="box-sizing: border-box; width: 100%; min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); padding: 40px 48px 64px">
 <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
 
 <div style="display: flex; flex-direction: column; gap: 8px">
 <h1 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 650; letter-spacing: -0.01em">Mon portefeuille</h1>
-<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #666666; max-width: 680px">Ajoute tes comptes (livret, PEA, CTO…), règle chacun avec tes chiffres et regarde comment l'ensemble évolue année après année.</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink-2); max-width: 680px">Ajoute tes comptes (livret, PEA, CTO…), règle chacun avec tes chiffres et regarde comment l'ensemble évolue année après année.</p>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
 
 <div style="flex: 1 1 340px; max-width: 420px; display: flex; flex-direction: column; gap: 16px">
 
-<div style="box-sizing: border-box; background: #ffffff; border: 1px solid rgba(11,11,11,0.10); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
 <div style="font-size: 15px; font-weight: 600">Début des versements</div>
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
 <sc-for list="{{timeline.months}}" as="mo" hint-placeholder-count="12">
-<button type="button" onClick="{{mo.set}}" aria-pressed="{{mo.pressed}}" style="height: 44px; border: 1px solid {{mo.border}}; border-radius: 10px; background: {{mo.bg}}; font: inherit; font-size: 14px; font-weight: {{mo.weight}}; color: #191919; cursor: pointer">{{mo.label}}</button>
+<button type="button" onClick="{{mo.set}}" aria-pressed="{{mo.pressed}}" style="height: 44px; border: 1px solid {{mo.border}}; border-radius: 8px; background: {{mo.bg}}; font: inherit; font-size: 14px; font-weight: {{mo.weight}}; color: var(--ink); cursor: pointer">{{mo.label}}</button>
 </sc-for>
 </div>
 <div style="display: flex; align-items: center; gap: 10px">
-<input id="f-syear" type="number" inputmode="numeric" min="2000" max="2100" step="1" value="{{timeline.yearRaw}}" onInput="{{timeline.onYear}}" onChange="{{timeline.onYear}}" aria-label="Année de début" style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid #c2c2c2; border-radius: 10px; font: inherit; font-size: 16px; color: #191919; background: #ffffff">
-<span style="flex: 0 0 40px; font-size: 14px; color: #666666">année</span>
+<input id="f-syear" type="number" inputmode="numeric" min="2000" max="2100" step="1" value="{{timeline.yearRaw}}" onInput="{{timeline.onYear}}" onChange="{{timeline.onYear}}" aria-label="Année de début" style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface)">
+<span style="flex: 0 0 40px; font-size: 14px; color: var(--ink-2)">année</span>
 </div>
 <label for="f-duree" style="font-size: 15px; font-weight: 600; margin-top: 8px">Nombre d'années (clôture fin avril)</label>
 <div style="display: flex; align-items: center; gap: 10px">
-<input id="f-duree" type="number" inputmode="numeric" min="1" max="50" step="1" value="{{duree.raw}}" onInput="{{duree.onInput}}" onChange="{{duree.onInput}}" style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid #c2c2c2; border-radius: 10px; font: inherit; font-size: 16px; color: #191919; background: #ffffff">
-<span style="flex: 0 0 40px; font-size: 14px; color: #666666">ans</span>
+<input id="f-duree" type="number" inputmode="numeric" min="1" max="50" step="1" value="{{duree.raw}}" onInput="{{duree.onInput}}" onChange="{{duree.onInput}}" style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface)">
+<span style="flex: 0 0 40px; font-size: 14px; color: var(--ink-2)">ans</span>
 </div>
 <input type="range" min="1" max="50" step="1" value="{{duree.raw}}" onInput="{{duree.onInput}}" onChange="{{duree.onInput}}" aria-label="Nombre d'années" style="width: 100%; height: 28px; margin: 0">
-<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #666666">{{timeline.summary}}</p>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-2)">{{timeline.summary}}</p>
 </div>
 
-<div style="box-sizing: border-box; background: #ffffff; border: 1px solid rgba(11,11,11,0.10); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
 <label for="f-budget" style="font-size: 15px; font-weight: 600">Épargne mensuelle totale</label>
 <div style="display: flex; align-items: center; gap: 10px">
-<input id="f-budget" type="number" inputmode="decimal" min="0" step="25" value="{{budget.raw}}" onInput="{{budget.onInput}}" onChange="{{budget.onInput}}" style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid #c2c2c2; border-radius: 10px; font: inherit; font-size: 16px; color: #191919; background: #ffffff">
-<span style="flex: 0 0 64px; font-size: 14px; color: #666666">€ / mois</span>
+<input id="f-budget" type="number" inputmode="decimal" min="0" step="25" value="{{budget.raw}}" onInput="{{budget.onInput}}" onChange="{{budget.onInput}}" style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface)">
+<span style="flex: 0 0 64px; font-size: 14px; color: var(--ink-2)">€ / mois</span>
 </div>
 <input type="range" min="0" max="3000" step="25" value="{{budget.raw}}" onInput="{{budget.onInput}}" onChange="{{budget.onInput}}" aria-label="Épargne mensuelle totale" style="width: 100%; height: 28px; margin: 0">
 <div style="display: flex; flex-direction: column; gap: 10px">
-<div style="font-size: 13px; font-weight: 500; color: #666666">Répartition entre tes comptes</div>
-<div style="display: flex; gap: 2px; height: 14px; box-sizing: border-box; border: 1px solid rgba(11,11,11,0.10); border-radius: 7px; overflow: hidden; background: #ffffff">
+<div style="font-size: 13px; font-weight: 500; color: var(--ink-2)">Répartition entre tes comptes</div>
+<div style="display: flex; gap: 2px; height: 14px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--surface)">
 <sc-for list="{{alloc.segments}}" as="s" hint-placeholder-count="2">
 <div style="min-width: 0; background: {{s.color}}; flex: {{s.flex}} 1 0"></div>
 </sc-for>
-<div style="min-width: 0; background: #e7e7e7; flex: {{alloc.free}} 1 0"></div>
+<div style="min-width: 0; background: var(--surface-3); flex: {{alloc.free}} 1 0"></div>
 </div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: #191919">
+<div style="display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink)">
 <sc-for list="{{alloc.legend}}" as="l" hint-placeholder-count="3">
 <span style="display: flex; align-items: center; gap: 6px"><span style="flex: 0 0 10px; width: 10px; height: 10px; border-radius: 3px; background: {{l.color}}"></span>{{l.text}}</span>
 </sc-for>
@@ -81,60 +272,60 @@ button:hover{background:#f0f2f5}
 </div>
 <div style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: {{alloc.statusColor}}">
 <sc-if value="{{alloc.isOk}}" hint-placeholder-val="{{ false }}">
-<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="#006c10" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" style="stroke: var(--pos)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
 </sc-if>
 <sc-if value="{{alloc.isOver}}" hint-placeholder-val="{{ false }}">
-<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.8L13 12H1L7 1.8zM7 6v2.8M7 10.6v.1" fill="none" stroke="#dc3c3d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.8L13 12H1L7 1.8zM7 6v2.8M7 10.6v.1" fill="none" style="stroke: var(--neg)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
 </sc-if>
 <span>{{alloc.status}}</span>
 </div>
 <sc-if value="{{alloc.hasOverflowNote}}" hint-placeholder-val="{{ false }}">
-<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #666666">{{alloc.overflowNote}}</p>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-2)">{{alloc.overflowNote}}</p>
 </sc-if>
-<button type="button" onClick="{{alloc.split}}" style="height: 44px; border: 1px solid #c2c2c2; border-radius: 10px; background: #ffffff; font: inherit; font-size: 15px; font-weight: 500; color: #191919; cursor: pointer">{{alloc.splitLabel}}</button>
+<button type="button" onClick="{{alloc.split}}" style="height: 44px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); font: inherit; font-size: 15px; font-weight: 500; color: var(--ink); cursor: pointer">{{alloc.splitLabel}}</button>
 </div>
 
 <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 4px 0">
 <h2 style="margin: 0; font-size: 18px; font-weight: 600">Tes comptes</h2>
-<span style="font-size: 13px; color: #666666">{{count}}</span>
+<span style="font-size: 13px; color: var(--ink-2)">{{count}}</span>
 </div>
 
 <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
-<div style="box-sizing: border-box; background: #ffffff; border: 1px dashed #c2c2c2; border-radius: 16px; padding: 24px; font-size: 14px; line-height: 1.5; color: #666666">Aucun compte pour l'instant. Ajoute-en un avec les boutons ci-dessous.</div>
+<div style="box-sizing: border-box; background: var(--surface); border: 1px dashed var(--line-strong); border-radius: 12px; padding: 24px; font-size: 14px; line-height: 1.5; color: var(--ink-2)">Aucun compte pour l'instant. Ajoute-en un avec les boutons ci-dessous.</div>
 </sc-if>
 
 <sc-for list="{{accounts}}" as="a" hint-placeholder-count="2">
-<div style="box-sizing: border-box; background: #ffffff; border: 1px solid rgba(11,11,11,0.10); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
 <div style="display: flex; align-items: center; gap: 10px">
 <span style="flex: 0 0 14px; width: 14px; height: 14px; border-radius: 4px; background: {{a.color}}"></span>
-<input type="text" value="{{a.name}}" aria-label="Nom du compte" onInput="{{a.onName}}" onChange="{{a.onName}}" style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 600; color: #191919; background: #f6f7f9">
-<button type="button" aria-label="{{a.removeLabel}}" onClick="{{a.remove}}" style="flex: 0 0 44px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid #c2c2c2; border-radius: 10px; background: #ffffff; cursor: pointer; padding: 0">
-<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="#666666" stroke-width="1.8" stroke-linecap="round"></path></svg>
+<input type="text" value="{{a.name}}" aria-label="Nom du compte" onInput="{{a.onName}}" onChange="{{a.onName}}" style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; font: inherit; font-size: 16px; font-weight: 600; color: var(--ink); background: var(--surface-2)">
+<button type="button" aria-label="{{a.removeLabel}}" onClick="{{a.remove}}" style="flex: 0 0 44px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); cursor: pointer; padding: 0">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" style="stroke: var(--ink-2)" stroke-width="1.8" stroke-linecap="round"></path></svg>
 </button>
 </div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
 <sc-for list="{{a.fields}}" as="f" hint-placeholder-count="4">
 <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
-<label for="{{f.id}}" style="font-size: 12px; font-weight: 500; color: #666666">{{f.label}}</label>
-<input id="{{f.id}}" type="number" inputmode="decimal" min="0" step="{{f.step}}" value="{{f.raw}}" onInput="{{f.onInput}}" onChange="{{f.onInput}}" style="width: 100%; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid #c2c2c2; border-radius: 10px; font: inherit; font-size: 16px; color: #191919; background: #ffffff">
+<label for="{{f.id}}" style="font-size: 12px; font-weight: 500; color: var(--ink-2)">{{f.label}}</label>
+<input id="{{f.id}}" type="number" inputmode="decimal" min="0" step="{{f.step}}" value="{{f.raw}}" onInput="{{f.onInput}}" onChange="{{f.onInput}}" style="width: 100%; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface)">
 </div>
 </sc-for>
 </div>
 <div style="display: flex; flex-direction: column; gap: 2px">
 <input type="range" min="0" max="{{a.sliderMax}}" step="5" value="{{a.versementRaw}}" onInput="{{a.onVersement}}" onChange="{{a.onVersement}}" aria-label="{{a.sliderLabel}}" style="width: 100%; height: 28px; margin: 0; accent-color: {{a.color}}">
-<span style="font-size: 13px; color: #666666">{{a.shareText}}</span>
+<span style="font-size: 13px; color: var(--ink-2)">{{a.shareText}}</span>
 </div>
-<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid #e7e7e7">
-<label for="{{a.plafondId}}" style="font-size: 12px; font-weight: 500; color: #666666">Plafond (€), à laisser vide s'il n'y en a pas</label>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line)">
+<label for="{{a.plafondId}}" style="font-size: 12px; font-weight: 500; color: var(--ink-2)">Plafond (€), à laisser vide s'il n'y en a pas</label>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-<input id="{{a.plafondId}}" type="number" inputmode="decimal" min="0" step="1000" placeholder="Aucun" value="{{a.plafond}}" onInput="{{a.onPlafond}}" onChange="{{a.onPlafond}}" style="flex: 1 1 120px; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid #c2c2c2; border-radius: 10px; font: inherit; font-size: 16px; color: #191919; background: #ffffff">
-<div style="display: flex; gap: 4px; padding: 4px; background: #f0f2f5; border-radius: 12px">
+<input id="{{a.plafondId}}" type="number" inputmode="decimal" min="0" step="1000" placeholder="Aucun" value="{{a.plafond}}" onInput="{{a.onPlafond}}" onChange="{{a.onPlafond}}" style="flex: 1 1 120px; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface)">
+<div style="display: flex; gap: 4px; padding: 4px; background: var(--surface-3); border-radius: 10px">
 <button type="button" onClick="{{a.setSolde}}" aria-pressed="{{a.isSolde}}" style="height: 36px; padding: 0 12px; border: 0; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; background: {{a.soldeBg}}; color: {{a.soldeFg}}">Sur le solde</button>
 <button type="button" onClick="{{a.setDep}}" aria-pressed="{{a.isDep}}" style="height: 36px; padding: 0 12px; border: 0; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; background: {{a.depBg}}; color: {{a.depFg}}">Sur les versements</button>
 </div>
 </div>
 <sc-if value="{{a.hasCapText}}" hint-placeholder-val="{{ false }}">
-<span style="font-size: 13px; line-height: 1.45; color: #666666">{{a.capText}}</span>
+<span style="font-size: 13px; line-height: 1.45; color: var(--ink-2)">{{a.capText}}</span>
 </sc-if>
 <label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; font-weight: 500; cursor: pointer">
 <input type="checkbox" checked="{{a.prio}}" onChange="{{a.onPrio}}" style="flex: 0 0 20px; width: 20px; height: 20px; margin: 0; accent-color: {{a.color}}">
@@ -144,19 +335,19 @@ Reçoit le surplus en priorité
 </div>
 </sc-for>
 
-<div style="box-sizing: border-box; background: #ffffff; border: 1px solid rgba(11,11,11,0.10); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
 <div style="font-size: 14px; font-weight: 600">Ajouter un compte</div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <sc-for list="{{presets}}" as="p" hint-placeholder-count="6">
-<button type="button" onClick="{{p.add}}" style="height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 6px; border: 1px solid #c2c2c2; border-radius: 999px; background: #ffffff; font: inherit; font-size: 14px; font-weight: 500; color: #191919; cursor: pointer">
-<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" fill="none" stroke="#191919" stroke-width="1.8" stroke-linecap="round"></path></svg>{{p.label}}
+<button type="button" onClick="{{p.add}}" style="height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); font: inherit; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer">
+<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" fill="none" style="stroke: var(--ink)" stroke-width="1.8" stroke-linecap="round"></path></svg>{{p.label}}
 </button>
 </sc-for>
 </div>
 <sc-if value="{{isFull}}" hint-placeholder-val="{{ false }}">
-<p style="margin: 0; font-size: 13px; color: #666666">6 comptes maximum. Supprime-en un pour en ajouter un autre.</p>
+<p style="margin: 0; font-size: 13px; color: var(--ink-2)">6 comptes maximum. Supprime-en un pour en ajouter un autre.</p>
 </sc-if>
-<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #666666">Les rendements proposés au départ sont des hypothèses, à remplacer par les tiens. Le rendement est un taux annuel moyen ; les frais en sont retirés.</p>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-2)">Les rendements proposés au départ sont des hypothèses, à remplacer par les tiens. Le rendement est un taux annuel moyen ; les frais en sont retirés.</p>
 </div>
 
 </div>
@@ -164,49 +355,49 @@ Reçoit le surplus en priorité
 <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
 
 <div style="display: flex; flex-wrap: wrap; gap: 16px">
-<div style="flex: 1 1 200px; box-sizing: border-box; background: #ffffff; border: 1px solid rgba(11,11,11,0.10); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
-<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #666666"><span style="width: 18px; height: 0; border-top: 2px dashed #666666"></span>Total versé</div>
+<div style="flex: 1 1 200px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2)"><span style="width: 18px; height: 0; border-top: 2px dashed var(--ink-2)"></span>Total versé</div>
 <div style="font-size: 28px; font-weight: 650; letter-spacing: -0.01em">{{tiles.verse}}</div>
-<div style="font-size: 13px; color: #666666">{{tiles.verseSub}}</div>
+<div style="font-size: 13px; color: var(--ink-2)">{{tiles.verseSub}}</div>
 </div>
-<div style="flex: 1 1 200px; box-sizing: border-box; background: #ffffff; border: 1px solid rgba(11,11,11,0.10); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
-<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #666666"><span style="width: 18px; height: 0; border-top: 3px solid #191919"></span>Capital final</div>
+<div style="flex: 1 1 200px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2)"><span style="width: 18px; height: 0; border-top: 3px solid var(--ink)"></span>Capital final</div>
 <div style="font-size: 28px; font-weight: 650; letter-spacing: -0.01em">{{tiles.final}}</div>
-<div style="font-size: 13px; color: #666666">{{tiles.finalSub}}</div>
+<div style="font-size: 13px; color: var(--ink-2)">{{tiles.finalSub}}</div>
 </div>
-<div style="flex: 1 1 200px; box-sizing: border-box; background: #ffffff; border: 1px solid rgba(11,11,11,0.10); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
-<div style="font-size: 14px; color: #666666">Gains</div>
+<div style="flex: 1 1 200px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 14px; color: var(--ink-2)">Gains</div>
 <div style="font-size: 28px; font-weight: 650; letter-spacing: -0.01em">{{tiles.gain}}</div>
 <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600">
 <sc-if value="{{tiles.up}}" hint-placeholder-val="{{ true }}">
-<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10V2M2.5 5.5L6 2l3.5 3.5" fill="none" stroke="#006c10" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10V2M2.5 5.5L6 2l3.5 3.5" fill="none" style="stroke: var(--pos)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
 </sc-if>
 <sc-if value="{{tiles.down}}" hint-placeholder-val="{{ false }}">
-<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2.5 6.5L6 10l3.5-3.5" fill="none" stroke="#dc3c3d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2.5 6.5L6 10l3.5-3.5" fill="none" style="stroke: var(--neg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
 </sc-if>
 <span style="color: {{tiles.color}}">{{tiles.gainSub}}</span>
 </div>
 </div>
 </div>
 
-<div style="box-sizing: border-box; background: #ffffff; border: 1px solid rgba(11,11,11,0.10); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px">
 <h2 style="margin: 0; font-size: 18px; font-weight: 600">Évolution du capital</h2>
-<div style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #f0f2f5; border-radius: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--surface-3); border-radius: 10px">
 <sc-for list="{{views}}" as="v" hint-placeholder-count="4">
 <button type="button" onClick="{{v.set}}" aria-pressed="{{v.pressed}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; background: {{v.bg}}; color: {{v.fg}}">{{v.label}}</button>
 </sc-for>
 </div>
 </div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: #666666">
+<div style="display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2)">
 <sc-for list="{{legend}}" as="l" hint-placeholder-count="4">
 <span style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 0; border-top: 3px {{l.kind}} {{l.color}}"></span>{{l.name}}</span>
 </sc-for>
 </div>
 
-<div role="img" aria-label="{{chart.label}}" onMouseLeave="{{chart.leave}}" style="position: relative; width: 100%; aspect-ratio: 800 / 360; font-size: 12px; color: #666666">
+<div role="img" aria-label="{{chart.label}}" onMouseLeave="{{chart.leave}}" style="position: relative; width: 100%; aspect-ratio: 800 / 360; font-size: 12px; color: var(--ink-2)">
 <sc-for list="{{chart.yTicks}}" as="t" hint-placeholder-count="5">
-<div style="position: absolute; left: 8%; width: 76%; height: 1px; background: #e7e7e7; top: {{t.top}}%"></div>
+<div style="position: absolute; left: 8%; width: 76%; height: 1px; background: var(--grid); top: {{t.top}}%"></div>
 </sc-for>
 <sc-for list="{{chart.yTicks}}" as="t" hint-placeholder-count="5">
 <div style="position: absolute; left: 0; width: calc(8% - 10px); text-align: right; transform: translateY(-50%); font-variant-numeric: tabular-nums; top: {{t.top}}%">{{t.label}}</div>
@@ -226,25 +417,25 @@ Reçoit le surplus en priorité
 
 <sc-for list="{{chart.series}}" as="s" hint-placeholder-count="4">
 <svg viewBox="0 0 800 360" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible">
-<path d="{{s.d}}" fill="{{s.fill}}" style="vector-effect: non-scaling-stroke; {{s.css}}"></path>
+<path d="{{s.d}}" style="vector-effect: non-scaling-stroke; fill: {{s.fill}}; {{s.css}}"></path>
 </svg>
 </sc-for>
 
 <sc-for list="{{chart.endLabels}}" as="l" hint-placeholder-count="4">
-<div style="position: absolute; left: 85%; max-width: 14.5%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; color: #191919; font-weight: 500; pointer-events: none; top: {{l.top}}%"><span style="flex: 0 0 10px; width: 10px; height: 10px; border-radius: 50%; background: {{l.color}}"></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{l.text}}</span></div>
+<div style="position: absolute; left: 85%; max-width: 14.5%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 500; pointer-events: none; top: {{l.top}}%"><span style="flex: 0 0 10px; width: 10px; height: 10px; border-radius: 50%; background: {{l.color}}"></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{l.text}}</span></div>
 </sc-for>
 
 <sc-if value="{{chart.hasHover}}" hint-placeholder-val="{{ false }}">
-<div style="position: absolute; width: 1px; background: #c2c2c2; pointer-events: none; top: 4.4%; height: 83.3%; left: {{chart.hoverLeft}}%"></div>
+<div style="position: absolute; width: 1px; background: var(--line-strong); pointer-events: none; top: 4.4%; height: 83.3%; left: {{chart.hoverLeft}}%"></div>
 <sc-for list="{{chart.dots}}" as="d" hint-placeholder-count="3">
-<div style="position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 2px solid #ffffff; box-sizing: content-box; pointer-events: none; background: {{d.color}}; left: {{d.left}}%; top: {{d.top}}%"></div>
+<div style="position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 2px solid var(--surface); box-sizing: content-box; pointer-events: none; background: {{d.color}}; left: {{d.left}}%; top: {{d.top}}%"></div>
 </sc-for>
-<div style="position: absolute; width: 230px; box-sizing: border-box; padding: 12px 14px; background: #ffffff; border: 1px solid #c2c2c2; border-radius: 10px; box-shadow: 0 6px 20px rgba(11,11,11,0.10); pointer-events: none; z-index: 3; display: flex; flex-direction: column; gap: 8px; color: #191919; top: 6%; left: {{chart.tip.left}}%; transform: {{chart.tip.transform}}">
+<div style="position: absolute; width: 230px; box-sizing: border-box; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--shadow); pointer-events: none; z-index: 3; display: flex; flex-direction: column; gap: 8px; color: var(--ink); top: 6%; left: {{chart.tip.left}}%; transform: {{chart.tip.transform}}">
 <div style="font-size: 13px; font-weight: 600">{{chart.tip.title}}</div>
 <sc-for list="{{chart.tip.rows}}" as="r" hint-placeholder-count="4">
 <div style="display: flex; align-items: center; gap: 8px; font-size: 13px">
 <span style="flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: {{r.color}}"></span>
-<span style="flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #666666">{{r.label}}</span>
+<span style="flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2)">{{r.label}}</span>
 <span style="font-weight: 600; font-variant-numeric: tabular-nums">{{r.value}}</span>
 </div>
 </sc-for>
@@ -258,40 +449,40 @@ Reçoit le surplus en priorité
 </div>
 
 <sc-if value="{{caps.has}}" hint-placeholder-val="{{ true }}">
-<div style="box-sizing: border-box; background: #ffffff; border: 1px solid rgba(11,11,11,0.10); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
 <div style="display: flex; flex-direction: column; gap: 4px">
 <h2 style="margin: 0; font-size: 18px; font-weight: 600">{{caps.title}}</h2>
-<p style="margin: 0; font-size: 13px; color: #666666">Survole le graphique pour voir où en sont tes plafonds à une autre année.</p>
+<p style="margin: 0; font-size: 13px; color: var(--ink-2)">Survole le graphique pour voir où en sont tes plafonds à une autre année.</p>
 </div>
 <sc-for list="{{caps.rows}}" as="r" hint-placeholder-count="2">
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px">
 <span style="display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 600"><span style="flex: 0 0 10px; width: 10px; height: 10px; border-radius: 3px; background: {{r.color}}"></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.name}}</span></span>
-<span style="font-size: 14px; font-variant-numeric: tabular-nums"><span style="font-weight: 600">{{r.used}}</span> <span style="color: #666666">sur {{r.ceil}}</span></span>
+<span style="font-size: 14px; font-variant-numeric: tabular-nums"><span style="font-weight: 600">{{r.used}}</span> <span style="color: var(--ink-2)">sur {{r.ceil}}</span></span>
 </div>
-<div style="position: relative; height: 16px; box-sizing: border-box; background: #e7e7e7; border-radius: 8px; overflow: hidden">
+<div style="position: relative; height: 16px; box-sizing: border-box; background: var(--surface-3); border-radius: 8px; overflow: hidden">
 <div style="position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: {{r.color}}; width: {{r.pct}}%"></div>
 </div>
-<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; color: #666666">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; color: var(--ink-2)">
 <span>{{r.mode}}</span>
-<span style="font-weight: 600; color: #191919">{{r.status}}</span>
+<span style="font-weight: 600; color: var(--ink)">{{r.status}}</span>
 </div>
 </div>
 </sc-for>
 </div>
 </sc-if>
 
-<div style="box-sizing: border-box; background: #ffffff; border: 1px solid rgba(11,11,11,0.10); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
 <h2 style="margin: 0; font-size: 18px; font-weight: 600">{{arrive.title}}</h2>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px 40px">
 <div style="position: relative; flex: 0 0 200px; width: 200px; height: 200px; margin: 0 auto">
 <svg viewBox="-60 -60 120 120" width="200" height="200" role="img" aria-label="{{arrive.label}}" style="display: block">
 <sc-for list="{{arrive.slices}}" as="g" hint-placeholder-count="2">
-<path d="{{g.d}}" fill="{{g.color}}" style="stroke: #ffffff; stroke-width: 1.5; fill-rule: evenodd"></path>
+<path d="{{g.d}}" style="fill: {{g.color}}; stroke: var(--surface); stroke-width: 1.5; fill-rule: evenodd"></path>
 </sc-for>
 </svg>
 <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none">
-<span style="font-size: 12px; color: #666666">Total</span>
+<span style="font-size: 12px; color: var(--ink-2)">Total</span>
 <span style="font-size: 20px; font-weight: 650; letter-spacing: -0.01em">{{arrive.total}}</span>
 </div>
 </div>
@@ -306,25 +497,25 @@ Reçoit le surplus en priorité
 <div style="min-width: 0; background: {{r.color}}; opacity: 0.35; border-radius: 3px 0 0 3px; flex: {{r.verse}} 1 0"></div>
 <div style="min-width: 0; background: {{r.color}}; border-radius: 0 3px 3px 0; flex: {{r.gain}} 1 0"></div>
 </div>
-<span style="font-size: 13px; color: #666666">{{r.text}}</span>
+<span style="font-size: 13px; color: var(--ink-2)">{{r.text}}</span>
 </div>
 </sc-for>
-<p style="margin: 0; font-size: 12px; color: #666666">Teinte claire : ce que tu as versé. Teinte pleine : ce que ça a rapporté.</p>
+<p style="margin: 0; font-size: 12px; color: var(--ink-2)">Teinte claire : ce que tu as versé. Teinte pleine : ce que ça a rapporté.</p>
 </div>
 </div>
 </div>
 
-<div style="box-sizing: border-box; background: #ffffff; border: 1px solid rgba(11,11,11,0.10); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<div style="box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
 <h2 style="margin: 0; font-size: 18px; font-weight: 600">{{detailTitle}}</h2>
 <div style="overflow-x: auto">
 <div style="min-width: 520px; display: flex; flex-direction: column">
-<div style="display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 12px; padding: 8px 0; border-bottom: 1px solid #c2c2c2; font-size: 12px; font-weight: 600; color: #666666">
+<div style="display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-strong); font-size: 12px; font-weight: 600; color: var(--ink-2)">
 <span>Compte</span><span style="text-align: right">Versé</span><span style="text-align: right">Valeur finale</span><span style="text-align: right">Gains</span>
 </div>
 <sc-for list="{{detail}}" as="r" hint-placeholder-count="2">
-<div style="display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e7e7e7; font-size: 14px; font-variant-numeric: tabular-nums">
+<div style="display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums">
 <span style="display: flex; align-items: center; gap: 8px; min-width: 0"><span style="flex: 0 0 10px; width: 10px; height: 10px; border-radius: 3px; background: {{r.color}}"></span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.name}}</span></span>
-<span style="text-align: right; color: #666666">{{r.verse}}</span><span style="text-align: right; font-weight: 600">{{r.final}}</span><span style="text-align: right">{{r.gain}}</span>
+<span style="text-align: right; color: var(--ink-2)">{{r.verse}}</span><span style="text-align: right; font-weight: 600">{{r.final}}</span><span style="text-align: right">{{r.gain}}</span>
 </div>
 </sc-for>
 <div style="display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 12px; padding: 12px 0 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums">
@@ -334,7 +525,7 @@ Reçoit le surplus en priorité
 </div>
 </div>
 
-<p style="margin: 0; font-size: 12px; line-height: 1.5; color: #666666">Simulation indicative : versements en début de mois, intérêts composés chaque mois, rendements supposés constants. Impôts et plafonds propres à chaque type de compte non inclus. Les performances passées ne garantissent pas les performances futures.</p>
+<p style="margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-2)">Simulation indicative : versements en début de mois, intérêts composés chaque mois, rendements supposés constants. Impôts et plafonds propres à chaque type de compte non inclus. Les performances passées ne garantissent pas les performances futures.</p>
 
 </div>
 </div>
@@ -363,7 +554,7 @@ Reçoit le surplus en priorité
 
 class Component extends DCLogic {
   renderVals() {
-    const PAL = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17'];
+    const PAL = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
     const MAXACC = 6;
     const PRESETS = [
       { label: 'Livret', name: "Livret d'épargne", rate: '1.5', plafond: '10000', mode: 'solde', prio: false },
@@ -447,10 +638,10 @@ class Component extends DCLogic {
       onPlafond: (e) => setAcc(a.id, 'plafond', read(e)),
       isSolde: (a.plafondMode || 'solde') === 'solde',
       isDep: a.plafondMode === 'versements',
-      soldeBg: (a.plafondMode || 'solde') === 'solde' ? '#ffffff' : 'transparent',
-      soldeFg: (a.plafondMode || 'solde') === 'solde' ? '#191919' : '#666666',
-      depBg: a.plafondMode === 'versements' ? '#ffffff' : 'transparent',
-      depFg: a.plafondMode === 'versements' ? '#191919' : '#666666',
+      soldeBg: (a.plafondMode || 'solde') === 'solde' ? 'var(--surface)' : 'transparent',
+      soldeFg: (a.plafondMode || 'solde') === 'solde' ? 'var(--ink)' : 'var(--ink-2)',
+      depBg: a.plafondMode === 'versements' ? 'var(--surface)' : 'transparent',
+      depFg: a.plafondMode === 'versements' ? 'var(--ink)' : 'var(--ink-2)',
       setSolde: () => setAcc(a.id, 'plafondMode', 'solde'),
       setDep: () => setAcc(a.id, 'plafondMode', 'versements'),
       capText: '', hasCapText: false,
@@ -494,13 +685,13 @@ class Component extends DCLogic {
       legend: accounts.map((a) => ({
         color: PAL[a.color % PAL.length],
         text: (a.name || 'Compte') + ' · ' + eur2(vOf(a)) + ' (' + sharePct(vOf(a)) + ' %)'
-      })).concat(rest > 0.005 ? [{ color: '#c2c2c2', text: 'Non réparti · ' + eur2(rest) }] : []),
+      })).concat(rest > 0.005 ? [{ color: 'var(--line-strong)', text: 'Non réparti · ' + eur2(rest) }] : []),
       isOk, isOver,
       status: accounts.length === 0 ? 'Ajoute un compte pour répartir ton budget'
         : isOk ? 'Budget entièrement réparti'
         : isOver ? 'Dépassement de ' + eur2(-rest) + ' par rapport au budget'
         : 'Reste à répartir : ' + eur2(rest),
-      statusColor: isOver ? '#dc3c3d' : isOk ? '#006c10' : '#666666',
+      statusColor: isOver ? 'var(--neg)' : isOk ? 'var(--pos)' : 'var(--ink-2)',
       split,
       splitLabel: accounts.length > 1 ? 'Répartir équitablement entre ' + accounts.length + ' comptes' : 'Mettre tout le budget sur ce compte'
     };
@@ -622,12 +813,12 @@ class Component extends DCLogic {
       + ' ' + low.map((v, i) => 'L' + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).reverse().join(' ') + ' Z';
     const lineCss = (color, w) => 'fill-opacity: 0; stroke: ' + color + '; stroke-width: ' + w + '; stroke-linejoin: round; stroke-linecap: round;';
     const baseGain = tVal.map((v, i) => Math.min(v, tVer[i]));
-    const SLATE = '#9aa6bd', VIOLET = '#6a4ce2';
+    const SLATE = 'var(--ink-3)', VIOLET = 'var(--accent)';
     const accountsLegend = calc.map((c) => ({ name: c.name, color: c.color, kind: 'solid' }));
-    const totalsLegend = [{ name: 'Total', color: '#191919', kind: 'solid' }, { name: 'Total versé', color: '#666666', kind: 'dashed' }];
-    const totalsLabels = [{ y: Y(finalVal), text: 'Total', color: '#191919' }, { y: Y(finalVer), text: 'Total versé', color: '#666666' }];
-    const versLine = { d: lineD(tVer), fill: 'none', css: 'fill-opacity: 0; stroke: #666666; stroke-width: 2; stroke-dasharray: 6 5;' };
-    const totLine = { d: lineD(tVal), fill: 'none', css: lineCss('#191919', 2.5) };
+    const totalsLegend = [{ name: 'Total', color: 'var(--ink)', kind: 'solid' }, { name: 'Total versé', color: 'var(--ink-2)', kind: 'dashed' }];
+    const totalsLabels = [{ y: Y(finalVal), text: 'Total', color: 'var(--ink)' }, { y: Y(finalVer), text: 'Total versé', color: 'var(--ink-2)' }];
+    const versLine = { d: lineD(tVer), fill: 'none', css: 'fill-opacity: 0; stroke: var(--ink-2); stroke-width: 2; stroke-dasharray: 6 5;' };
+    const totLine = { d: lineD(tVal), fill: 'none', css: lineCss('var(--ink)', 2.5) };
     const bwBar = (PW * 12) / totalMonths;
 
     if (view === 'lines') {
@@ -640,15 +831,15 @@ class Component extends DCLogic {
       legend = accountsLegend.concat(totalsLegend);
     } else if (view === 'stack') {
       calc.forEach((c) => {
-        series.push({ d: areaD(c.upper, c.lower), fill: c.color, css: 'fill-opacity: 0.9; stroke: #ffffff; stroke-width: 1.5;' });
+        series.push({ d: areaD(c.upper, c.lower), fill: c.color, css: 'fill-opacity: 0.9; stroke: var(--surface); stroke-width: 1.5;' });
         labels.push({ y: (Y(c.upper[N]) + Y(c.lower[N])) / 2, text: c.name, color: c.color });
       });
       series.push(versLine, totLine);
       totalsLabels.forEach((l) => labels.push(l));
       legend = accountsLegend.concat(totalsLegend);
     } else if (view === 'gain') {
-      series.push({ d: areaD(baseGain, zeros), fill: SLATE, css: 'fill-opacity: 1; stroke: #ffffff; stroke-width: 1.5;' });
-      series.push({ d: areaD(tVal, baseGain), fill: VIOLET, css: 'fill-opacity: 0.9; stroke: #ffffff; stroke-width: 1.5;' });
+      series.push({ d: areaD(baseGain, zeros), fill: SLATE, css: 'fill-opacity: 1; stroke: var(--surface); stroke-width: 1.5;' });
+      series.push({ d: areaD(tVal, baseGain), fill: VIOLET, css: 'fill-opacity: 0.9; stroke: var(--surface); stroke-width: 1.5;' });
       labels.push({ y: (Y(baseGain[N]) + Y(0)) / 2, text: 'Versé', color: SLATE });
       labels.push({ y: (Y(tVal[N]) + Y(baseGain[N])) / 2, text: 'Gains', color: VIOLET });
       legend = [{ name: 'Versé', color: SLATE, kind: 'solid' }, { name: 'Gains', color: VIOLET, kind: 'solid' }];
@@ -689,18 +880,18 @@ class Component extends DCLogic {
           { left: hoverLeft, top: py(Y(tVal[h])), color: VIOLET }
         ];
         rows = [
-          { label: 'Total', value: eur(tVal[h]), color: '#191919' },
+          { label: 'Total', value: eur(tVal[h]), color: 'var(--ink)' },
           { label: 'Gains', value: signed(tVal[h] - tVer[h]), color: VIOLET },
           { label: 'Versé', value: eur(tVer[h]), color: SLATE }
         ];
       } else {
         if (view === 'lines' || view === 'stack') {
           dots = calc.map((c) => ({ left: hoverLeft, top: py(Y(view === 'stack' ? c.upper[h] : c.vals[h])), color: c.color }));
-          dots.push({ left: hoverLeft, top: py(Y(tVal[h])), color: '#191919' });
+          dots.push({ left: hoverLeft, top: py(Y(tVal[h])), color: 'var(--ink)' });
         }
-        rows = [{ label: 'Total', value: eur(tVal[h]), color: '#191919' }];
+        rows = [{ label: 'Total', value: eur(tVal[h]), color: 'var(--ink)' }];
         calc.forEach((c) => rows.push({ label: c.name, value: eur(c.vals[h]), color: c.color }));
-        rows.push({ label: 'Total versé', value: eur(tVer[h]), color: '#666666' });
+        rows.push({ label: 'Total versé', value: eur(tVer[h]), color: 'var(--ink-2)' });
       }
       tip = {
         left: hoverLeft,
@@ -786,7 +977,7 @@ class Component extends DCLogic {
       gain: signed(gain),
       gainSub: (gain >= 0 ? '+' : '−') + Math.abs(gainPct).toLocaleString('fr-BE', { maximumFractionDigits: 1 }) + ' % sur ce que tu as versé',
       up: gain >= 0, down: gain < 0,
-      color: gain >= 0 ? '#006c10' : '#dc3c3d'
+      color: gain >= 0 ? 'var(--pos)' : 'var(--neg)'
     };
 
     // ---- Détail
@@ -796,7 +987,7 @@ class Component extends DCLogic {
     }));
     const totals = { verse: eur(finalVer), final: eur(finalVal), gain: signed(gain) };
 
-    const sel = (on) => (on ? '#ffffff' : 'transparent');
+    const sel = (on) => (on ? 'var(--surface)' : 'transparent');
     return {
       duree: {
         raw: dureeRaw,
@@ -815,7 +1006,7 @@ class Component extends DCLogic {
         { id: 'gain', label: 'Versé et gains' }
       ].map((v) => ({
         label: v.label, pressed: view === v.id,
-        bg: sel(view === v.id), fg: view === v.id ? '#191919' : '#666666',
+        bg: sel(view === v.id), fg: view === v.id ? 'var(--ink)' : 'var(--ink-2)',
         set: () => this.setState({ view: v.id, hover: null })
       })),
       arrive, caps,
@@ -824,8 +1015,8 @@ class Component extends DCLogic {
         onYear: (e) => this.setState({ startYear: read(e), hover: null }),
         months: MONTHS.map((lab, i) => ({
           label: lab, pressed: sMonth === i + 1,
-          bg: sMonth === i + 1 ? '#eaf2fd' : '#ffffff',
-          border: sMonth === i + 1 ? '#257de0' : '#c2c2c2',
+          bg: sMonth === i + 1 ? 'var(--accent-soft)' : 'var(--surface)',
+          border: sMonth === i + 1 ? 'var(--accent)' : 'var(--line-strong)',
           weight: sMonth === i + 1 ? 600 : 500,
           set: () => this.setState({ startMonth: i + 1, hover: null })
         })),
