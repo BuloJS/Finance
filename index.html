@@ -751,8 +751,8 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
             <dt>Affecter une rentrée</dt>
             <dd>La pastille <strong>→</strong> en bas de la case Rentrée ouvre le détail (elle devient « → affecter » dès qu'un montant est saisi, puis « → Livret » une fois la destination choisie) : chaque ligne peut recevoir une <strong>destination</strong> (Livret, PEA, PEL ou CTO). Son montant rejoint alors le cumul de cette enveloppe et produit des intérêts avec elle. Sans destination, la rentrée ne compte que dans l'Invest bonus potentiel. L'Investissement ne change pas : l'argent n'est pas compté deux fois.</dd>
             <dt>Investissement</dt>
-            <dd><code>(Livret + PEA + PEL + CTO) + Invest bonus potentiel</code> — ce que le mois a réellement mis de côté, une fois le bonus pris en compte. Vert au-dessus de zéro, rouge en dessous : sous zéro, vos achats exceptionnels ont mangé plus que ce que vous avez investi.</dd>
-            <dd style="margin-top:6px;color:var(--ink-3)">La <strong>Base</strong> ne rentre pas dans ce calcul : elle sert d'objectif, suivi par la jauge « Base d'épargne » et par le repère sur le graphique mensuel.</dd>
+            <dd><code>Livret + PEA + PEL + CTO</code> — la somme de ce qui est réellement parti dans les enveloppes. La Rentrée et les Achats n'y entrent pas : ce sont des événements exceptionnels, qui ne nourrissent que l'Invest bonus potentiel.</dd>
+            <dd style="margin-top:6px;color:var(--ink-3)">L'Investissement se lit face à la <strong>Base</strong>, ce que vous voulez mettre de côté (épargne + invest) : vert s'il est au niveau ou au-dessus, rouge en dessous. Survolez la case pour voir l'écart.</dd>
             <dt>Cumul (par enveloppe)</dt>
             <dd><code>cumul = cumul<sub>m-1</sub> × (1 + taux/12) + versement<sub>m</sub></code> pour le PEA et le CTO. Livret et PEL ne reçoivent leurs intérêts qu'en décembre (voir « Saisie »). Les rentrées affectées à une enveloppe s'ajoutent au versement du mois.</dd>
             <dt>Total</dt>
@@ -1175,11 +1175,11 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       line.allocatedTotal = allocatedTotal;
       line.rentree = rentree;
       line.achats = achats;
-      // What the month really put aside: the three envelopes, adjusted by the
-      // exceptional movements. Below zero, the extra purchases ate more than
-      // was invested.
+      // Rentrée et Achats sont des événements exceptionnels : ils ne nourrissent
+      // que l'Invest bonus potentiel. L'Investissement, lui, est la somme de ce
+      // qui est réellement parti dans les enveloppes — ni plus, ni moins.
       line.bonus = rentree - achats;
-      line.invest = depositsTotal + line.bonus;
+      line.invest = depositsTotal;
       line.total = ENVELOPES.reduce(function (t, e) { return t + line.cumuls[e.key]; }, 0);
       line.annee = runningEntered;
 
@@ -1357,6 +1357,24 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     }
   }
 
+  /**
+   * L'Investissement se lit face à la Base, l'objectif du mois : au niveau ou
+   * au-dessus, c'est vert ; en dessous, rouge. Sans Base saisie, il n'y a rien
+   * à comparer et tout versement est simplement vert.
+   */
+  function investTone(invest, base) {
+    if (base > 0) return invest >= base - 0.005 ? "pos" : "neg";
+    return invest > 0.005 ? "pos" : "";
+  }
+  var TONE_COLOR = { pos: "var(--pos)", neg: "var(--neg)", "": "" };
+
+  /** « Base 1 000 € · +500 € » : l'écart entre ce qui est investi et la Base. */
+  function investGapText(invest, base) {
+    if (!(base > 0)) return "";
+    var gap = round2(invest - base);
+    return "Base " + fmtMoney(base) + " · écart " + (gap > 0 ? "+" : "") + fmtMoney(gap);
+  }
+
   function round2(v) { return Math.round(v * 100) / 100; }
 
   function refreshTable() {
@@ -1412,7 +1430,9 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
 
       // On a month that has entries, an exact zero is a real result, so it
       // prints 0 € rather than a dash.
-      paintValue(rowCells.invest, line.invest, { signed: true, dashIfZero: !line.filled });
+      paintValue(rowCells.invest, line.invest, { dashIfZero: !line.filled });
+      rowCells.invest.style.color = TONE_COLOR[investTone(line.invest, line.base)];
+      rowCells.invest.title = investGapText(line.invest, line.base);
       paintValue(rowCells.bonus, line.bonus, { signed: true, dashIfZero: !line.filled });
       paintValue(rowCells.cLivret, line.cumuls.livret, { dashIfZero: true });
       paintValue(rowCells.cPea, line.cumuls.pea, { dashIfZero: true });
@@ -1429,7 +1449,8 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     footEls.pel.textContent = fmtMoney(round2(sumKey("pel")));
     footEls.cto.textContent = fmtMoney(round2(sumKey("cto")));
     footEls.invest.textContent = fmtMoney(round2(s.invest));
-    footEls.invest.style.color = s.invest < -0.005 ? "var(--neg)" : (s.invest > 0.005 ? "var(--pos)" : "");
+    footEls.invest.style.color = TONE_COLOR[investTone(s.invest, s.base)];
+    footEls.invest.title = investGapText(s.invest, s.base);
     footEls.rentree.textContent = fmtMoney(round2(s.rentree));
     footEls.achats.textContent = fmtMoney(round2(s.achats));
     footEls.bonus.textContent = fmtMoney(round2(s.bonus));
@@ -1607,10 +1628,12 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
 
     host.appendChild(tile({
       label: "Investissement",
-      value: (s.invest > 0 ? "+" : "") + fmtCompact(s.invest),
-      tone: s.invest < -0.005 ? "neg" : (s.invest > 0.005 ? "pos" : ""),
-      foot: "Versé <strong>" + fmtCompact(s.versements) + "</strong> · Bonus <strong>"
-        + (s.bonus > 0 ? "+" : "") + fmtCompact(s.bonus) + "</strong>"
+      value: fmtCompact(s.invest),
+      tone: investTone(s.invest, s.base),
+      foot: s.base > 0
+        ? "Base <strong>" + fmtCompact(s.base) + "</strong> · écart <strong>"
+          + (s.invest - s.base > 0.005 ? "+" : "") + fmtCompact(s.invest - s.base) + "</strong>"
+        : "Somme de vos versements"
     }));
 
     host.appendChild(tile({
