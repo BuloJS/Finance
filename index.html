@@ -298,6 +298,8 @@ button, input, select { font: inherit; color: inherit; }
   white-space: nowrap;
 }
 .btn:hover { color: var(--ink); border-color: var(--ink-3); }
+/* Un lien qui a l'allure d'un bouton : même gabarit, sans soulignement. */
+a.btn { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; line-height: inherit; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
 .btn-primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); color: #fff; }
 
@@ -696,6 +698,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
 
     <div class="tools">
       <span class="pill" id="save-pill" data-state="ok"><span class="dot"></span><span id="save-text">Enregistré</span></span>
+      <a class="btn btn-link" id="simulator-link" href="https://claude.ai/artifact/KQkpvnea7vDkBtD15ENVGw#play-15dd8cd198dd" target="_blank" rel="noopener noreferrer" title="Ouvrir le simulateur d'épargne et d'investissement (nouvel onglet)">Simulateur <span aria-hidden="true">↗</span></a>
       <button class="btn" id="theme-btn" type="button" title="Thème">Thème</button>
       <details class="menu" id="menu">
         <summary>Fichier</summary>
