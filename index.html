@@ -755,7 +755,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
             <dd>La pastille <strong>→</strong> en bas de la case Rentrée ouvre le détail (elle devient « → affecter » dès qu'un montant est saisi, puis « → Livret » une fois la destination choisie) : chaque ligne peut recevoir une <strong>destination</strong> (Livret, PEA, PEL ou CTO). Son montant rejoint alors le cumul de cette enveloppe et produit des intérêts avec elle. Sans destination, la rentrée ne compte que dans l'Invest bonus potentiel. L'Investissement ne change pas : l'argent n'est pas compté deux fois.</dd>
             <dt>Investissement</dt>
             <dd><code>Livret + PEA + PEL + CTO</code> — la somme de ce qui est réellement parti dans les enveloppes. La Rentrée et les Achats n'y entrent pas : ce sont des événements exceptionnels, qui ne nourrissent que l'Invest bonus potentiel.</dd>
-            <dd style="margin-top:6px;color:var(--ink-3)">L'Investissement se lit face à la <strong>Base</strong>, ce que vous voulez mettre de côté (épargne + invest) : vert s'il est au niveau ou au-dessus, rouge en dessous. Survolez la case pour voir l'écart.</dd>
+            <dd style="margin-top:6px;color:var(--ink-3)">L'Investissement est vert au-dessus de 0 et rouge en dessous de 0. La <strong>Base</strong> (ce que vous voulez mettre de côté, épargne + invest) ne change pas la couleur : survolez la case pour voir l'écart avec elle.</dd>
             <dt>Cumul (par enveloppe)</dt>
             <dd><code>cumul = cumul<sub>m-1</sub> × (1 + taux/12) + versement<sub>m</sub></code> pour le PEA et le CTO. Livret et PEL ne reçoivent leurs intérêts qu'en décembre (voir « Saisie »). Les rentrées affectées à une enveloppe s'ajoutent au versement du mois.</dd>
             <dt>Total</dt>
@@ -1361,13 +1361,13 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
   }
 
   /**
-   * L'Investissement se lit face à la Base, l'objectif du mois : au niveau ou
-   * au-dessus, c'est vert ; en dessous, rouge. Sans Base saisie, il n'y a rien
-   * à comparer et tout versement est simplement vert.
+   * Couleur de l'Investissement : vert au-dessus de 0, rouge en dessous de 0,
+   * neutre à 0. La Base n'entre plus dans la couleur (elle reste dans l'info-bulle).
    */
-  function investTone(invest, base) {
-    if (base > 0) return invest >= base - 0.005 ? "pos" : "neg";
-    return invest > 0.005 ? "pos" : "";
+  function investTone(invest) {
+    if (invest > 0.005) return "pos";
+    if (invest < -0.005) return "neg";
+    return "";
   }
   var TONE_COLOR = { pos: "var(--pos)", neg: "var(--neg)", "": "" };
 
