@@ -202,10 +202,14 @@ button, input, select { font: inherit; color: inherit; }
 
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
+/* Largeur de contenu : généreuse, pour qu'un dézoom du navigateur (écran large)
+   agrandisse la zone utile au lieu de laisser deux grandes marges vides. */
+:root { --wrap: 2000px; --gutter: clamp(14px, 1.4vw, 28px); }
+
 .shell {
-  max-width: 1560px;
+  max-width: var(--wrap);
   margin: 0 auto;
-  padding: 0 20px 72px;
+  padding: 0 var(--gutter) 72px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -225,9 +229,9 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 .topbar-inner {
-  max-width: 1560px;
+  max-width: var(--wrap);
   margin: 0 auto;
-  padding: 12px 20px;
+  padding: 12px var(--gutter);
   display: flex;
   align-items: center;
   gap: 18px;
@@ -302,6 +306,10 @@ button, input, select { font: inherit; color: inherit; }
 a.btn { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; line-height: inherit; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
 .btn-primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); color: #fff; }
+
+/* Très zoomé (fenêtre étroite ou basse) : la barre du haut, qui passe sur
+   plusieurs lignes, ne reste plus collée et ne mange plus l'écran. */
+@media (max-width: 760px), (max-height: 560px) { .topbar { position: static; } }
 
 .menu { position: relative; }
 .menu > summary {
@@ -480,6 +488,16 @@ table.ledger { border-collapse: separate; border-spacing: 0; width: 100%; }
    The dot stays discreet until the cell is hovered; once a breakdown exists
    it turns solid so the row reads at a glance. */
 .has-note-slot { position: relative; }
+
+/* Fenêtre moyenne (zoom 125 – 150 %) : colonnes un peu plus serrées pour que
+   le relevé tienne sans défilement horizontal le plus souvent possible. */
+@media (max-width: 1600px) {
+  .ledger thead tr.labels th { padding: 0 6px; font-size: 11px; }
+  .ledger thead tr.groups th { padding: 0 6px; }
+  .cell-input { padding: 0 6px; font-size: 12px; }
+  .ledger .c-mois { width: 92px; min-width: 92px; }
+  .ledger tbody .c-mois { padding: 0 9px; }
+}
 
 .note-btn {
   position: absolute; top: 2px; left: 2px;
