@@ -67,7 +67,7 @@
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
-  --row-h: 36px;
+  --row-h: clamp(26px, calc((100vh - 445px) / 13), 40px);
   --hd-1: 28px;
   --hd-2: 38px;
   --radius: 12px;
@@ -777,14 +777,6 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
 
   <section class="summary" id="summary" aria-label="Synthèse de l'année"></section>
 
-  <section class="panel" id="goals-panel">
-    <div class="panel-head">
-      <h2>Objectifs</h2>
-      <span class="hint">Montant à atteindre par enveloppe · estimation au rythme de l'année affichée</span>
-    </div>
-    <div class="goals" id="goals"></div>
-  </section>
-
   <section class="panel">
     <div class="panel-head">
       <h2 id="ledger-title">Relevé mensuel</h2>
@@ -877,6 +869,14 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       </menu>
     </form>
   </dialog>
+
+  <section class="panel" id="goals-panel">
+    <div class="panel-head">
+      <h2>Objectifs</h2>
+      <span class="hint">Montant à atteindre par enveloppe · estimation au rythme de l'année affichée</span>
+    </div>
+    <div class="goals" id="goals"></div>
+  </section>
 
   <section class="charts">
     <div class="panel">
