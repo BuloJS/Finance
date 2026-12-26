@@ -91,7 +91,8 @@ function hasContent(state) {
   if (["livret", "pea", "pel", "cto"].some((k) => Number(opening[k]) > 0)) return true;
 
   const budget = state.budget || {};
-  if ([...(budget.income || []), ...(budget.expenses || [])].some((l) => Number(l?.amount) > 0)) return true;
+  const lineHasAmount = (l) => Number(l?.amount) > 0 || (l?.items || []).some((i) => Number(i?.amount) > 0);
+  if ([...(budget.income || []), ...(budget.expenses || [])].some(lineHasAmount)) return true;
 
   const goals = state.goals || {};
   if (["livret", "pea", "pel", "cto"].some((k) => Number(goals[k]) > 0)) return true;

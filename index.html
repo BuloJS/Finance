@@ -766,8 +766,19 @@ details.info > summary:hover { color: var(--ink); }
 .b-row input.b-amount, .b-margin input { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .b-row .b-del { border: 0; background: transparent; color: var(--ink-3); cursor: pointer; width: 30px; height: 30px; border-radius: 8px; font-size: 16px; line-height: 1; }
 .b-row .b-del:hover { background: var(--out-hd); color: var(--out-ink); }
+.b-row.has-more { grid-template-columns: minmax(0, 1fr) 112px 92px 54px 30px; }
+.b-row .b-more { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); height: 30px; border-radius: 8px; font-size: 13px; cursor: pointer; padding: 0 4px; font-family: var(--mono); white-space: nowrap; }
+.b-row .b-more:hover { color: var(--ink); border-color: var(--ink-3); }
+.b-row input.b-amount.is-grouped { background: var(--surface-2); color: var(--ink-2); }
+.b-row select:disabled { opacity: .6; }
+.b-sub { margin: 2px 0 6px 14px; padding: 8px 0 8px 12px; border-left: 2px solid var(--accent-line); display: flex; flex-direction: column; gap: 6px; }
+.b-subrow { grid-template-columns: minmax(0, 1fr) 104px 104px 30px; }
 .b-share { grid-column: 1 / -1; margin: -3px 0 2px; font-size: 11px; color: var(--ink-3); padding-left: 2px; }
-@media (max-width: 560px) { .b-row { grid-template-columns: minmax(0, 1fr) 100px 30px; } .b-row select { grid-column: 1 / 3; } }
+@media (max-width: 560px) {
+  .b-row, .b-row.has-more, .b-subrow { grid-template-columns: minmax(0, 1fr) 100px 30px; }
+  .b-row select { grid-column: 1 / 3; }
+  .b-row.has-more .b-more { grid-column: 1 / 3; justify-self: start; padding: 0 10px; }
+}
 .b-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .b-add .btn { padding: 5px 10px; font-size: 12px; }
 .b-add .b-chip { border-style: dashed; color: var(--ink-3); }
@@ -1197,11 +1208,22 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     if (raw.budget) {
       var cleanLines = function (list) {
         return (Array.isArray(list) ? list : []).slice(0, 60).map(function (l) {
-          return {
+          var line = {
             label: String((l && l.label) || "").slice(0, 80),
             amount: Math.max(0, Number(l && l.amount) || 0),
             freq: l && l.freq === "y" ? "y" : "m"
           };
+          // Sous-catégorie : une ligne peut regrouper des éléments (Abonnements…).
+          if (l && Array.isArray(l.items) && l.items.length) {
+            line.items = l.items.slice(0, 60).map(function (it) {
+              return {
+                label: String((it && it.label) || "").slice(0, 80),
+                amount: Math.max(0, Number(it && it.amount) || 0),
+                freq: it && it.freq === "y" ? "y" : "m"
+              };
+            });
+          }
+          return line;
         });
       };
       st.budget = {
@@ -2076,41 +2098,55 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
   var budgetRef = null;
 
   /** Montant ramené au mois : une ligne annuelle compte pour un douzième. */
-  function monthlyOf(line) { return line.freq === "y" ? line.amount / 12 : line.amount; }
+  function hasItems(line) { return Boolean(line.items && line.items.length); }
+  function monthlyOf(line) {
+    if (hasItems(line)) return line.items.reduce(function (t, it) { return t + monthlyOf(it); }, 0);
+    return line.freq === "y" ? line.amount / 12 : line.amount;
+  }
   function budgetSum(list) { return list.reduce(function (t, l) { return t + monthlyOf(l); }, 0); }
+
+  var budgetOpen = typeof WeakSet === "function" ? new WeakSet() : { add: function () {}, has: function () { return false; }, "delete": function () {} };
+  var SUB_PRESETS = ["Téléphone", "Internet", "Streaming vidéo", "Musique", "Salle de sport"];
+
+  function inputPair(label, amount, freq) {
+    var l = el("input"); l.type = "text"; l.value = label; l.setAttribute("aria-label", "Libellé");
+    var a = el("input", "b-amount"); a.type = "text"; a.inputMode = "decimal"; a.placeholder = "0";
+    a.value = amount ? fmtMoney(amount) : ""; a.setAttribute("aria-label", "Montant");
+    var f = el("select");
+    [["m", "par mois"], ["y", "par an"]].forEach(function (o) { var opt = el("option", "", o[1]); opt.value = o[0]; f.appendChild(opt); });
+    f.value = freq; f.setAttribute("aria-label", "Fréquence");
+    return { label: l, amount: a, freq: f };
+  }
+
+  function bindAmount(input, obj, after) {
+    input.addEventListener("focus", function () { input.value = obj.amount ? String(obj.amount).replace(".", ",") : ""; input.select(); });
+    input.addEventListener("input", function () { obj.amount = Math.max(0, parseNum(input.value) || 0); save(); after(); });
+    input.addEventListener("blur", function () { input.value = obj.amount ? fmtMoney(obj.amount) : ""; });
+  }
 
   function buildBudgetList(kind) {
     var host = $(kind === "income" ? "b-income" : "b-expenses");
     host.innerHTML = "";
     var list = state.budget[kind];
     budgetEls[kind] = { shares: [] };
+    var canGroup = kind === "expenses";
 
     if (!list.length) host.appendChild(el("div", "b-empty", kind === "income" ? "Aucun revenu saisi." : "Aucune dépense saisie."));
 
     list.forEach(function (line, idx) {
-      var row = el("div", "b-row");
-      var label = el("input");
-      label.type = "text";
-      label.value = line.label;
-      label.placeholder = kind === "income" ? "Revenu" : "Dépense";
-      label.setAttribute("aria-label", "Libellé");
-      var amount = el("input", "b-amount");
-      amount.type = "text";
-      amount.inputMode = "decimal";
-      amount.placeholder = "0";
-      amount.value = line.amount ? fmtMoney(line.amount) : "";
-      amount.setAttribute("aria-label", "Montant");
-      var freq = el("select");
-      [["m", "par mois"], ["y", "par an"]].forEach(function (o) {
-        var opt = el("option", "", o[1]); opt.value = o[0]; freq.appendChild(opt);
-      });
-      freq.value = line.freq;
-      freq.setAttribute("aria-label", "Fréquence");
+      var f = inputPair(line.label, line.amount, line.freq);
+      f.label.placeholder = kind === "income" ? "Revenu" : "Dépense";
+      var row = el("div", "b-row" + (canGroup ? " has-more" : ""));
+      var more = null;
       var del = el("button", "b-del", "×");
-      del.type = "button";
-      del.title = "Supprimer la ligne";
-      del.setAttribute("aria-label", "Supprimer la ligne");
-      [label, amount, freq, del].forEach(function (n) { row.appendChild(n); });
+      del.type = "button"; del.title = "Supprimer la ligne"; del.setAttribute("aria-label", "Supprimer la ligne");
+      row.appendChild(f.label); row.appendChild(f.amount); row.appendChild(f.freq);
+      if (canGroup) {
+        more = el("button", "b-more");
+        more.type = "button";
+        row.appendChild(more);
+      }
+      row.appendChild(del);
       host.appendChild(row);
 
       var share = null;
@@ -2120,12 +2156,93 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
         budgetEls[kind].shares[idx] = share;
       }
 
-      label.addEventListener("input", function () { line.label = label.value; save(); });
-      amount.addEventListener("focus", function () { amount.value = line.amount ? String(line.amount).replace(".", ",") : ""; amount.select(); });
-      amount.addEventListener("input", function () { line.amount = Math.max(0, parseNum(amount.value) || 0); save(); renderBudgetTotals(); });
-      amount.addEventListener("blur", function () { amount.value = line.amount ? fmtMoney(line.amount) : ""; });
-      freq.addEventListener("change", function () { line.freq = freq.value; save(); renderBudgetTotals(); });
+      // ----- sous-catégorie : le montant de la ligne devient la somme des éléments -----
+      var sub = null;
+      function syncLine() {
+        var grouped = hasItems(line);
+        f.amount.readOnly = grouped;
+        f.amount.classList.toggle("is-grouped", grouped);
+        f.freq.disabled = grouped;
+        if (grouped) {
+          f.freq.value = "m";
+          if (f.amount !== document.activeElement) f.amount.value = fmtMoney(round2(monthlyOf(line)));
+        } else {
+          f.freq.value = line.freq;
+          if (f.amount !== document.activeElement) f.amount.value = line.amount ? fmtMoney(line.amount) : "";
+        }
+        if (more) {
+          var open = budgetOpen.has(line);
+          more.textContent = (open ? "▾" : "▸") + (grouped ? " " + line.items.length : "");
+          more.title = grouped ? (open ? "Masquer le détail" : "Afficher le détail (" + line.items.length + ")") : "Détailler en sous-lignes (ex. abonnements)";
+          more.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+      }
+
+      function buildSub() {
+        if (sub) { sub.remove(); sub = null; }
+        if (!more || !budgetOpen.has(line)) return;
+        sub = el("div", "b-sub");
+        (line.items || []).forEach(function (it, j) {
+          var g = inputPair(it.label, it.amount, it.freq);
+          g.label.placeholder = "Élément (ex. Netflix)";
+          var d = el("button", "b-del", "×");
+          d.type = "button"; d.title = "Supprimer l'élément"; d.setAttribute("aria-label", "Supprimer l'élément");
+          var r = el("div", "b-row b-subrow");
+          [g.label, g.amount, g.freq, d].forEach(function (n) { r.appendChild(n); });
+          sub.appendChild(r);
+          g.label.addEventListener("input", function () { it.label = g.label.value; save(); });
+          bindAmount(g.amount, it, function () { syncLine(); renderBudgetTotals(); });
+          g.freq.addEventListener("change", function () { it.freq = g.freq.value; save(); syncLine(); renderBudgetTotals(); });
+          d.addEventListener("click", function () {
+            line.items.splice(j, 1);
+            if (!line.items.length) delete line.items;
+            save(); syncLine(); buildSub(); renderBudgetTotals();
+          });
+        });
+        var add = el("div", "b-add");
+        var plus = el("button", "btn", "+ Ajouter un élément");
+        plus.type = "button";
+        function addItem(name) {
+          line.items = line.items || [];
+          line.items.push({ label: name || "", amount: 0, freq: "m" });
+          save(); syncLine(); buildSub(); renderBudgetTotals();
+          var inputs = sub.querySelectorAll(".b-subrow");
+          var lastRow = inputs[inputs.length - 1];
+          if (lastRow) lastRow.querySelector(name ? ".b-amount" : "input").focus();
+        }
+        plus.addEventListener("click", function () { addItem(""); });
+        add.appendChild(plus);
+        if (/abonnement/i.test(line.label)) {
+          var used = (line.items || []).map(function (it) { return it.label; });
+          SUB_PRESETS.forEach(function (name) {
+            if (used.indexOf(name) !== -1) return;
+            var chip = el("button", "btn b-chip", name);
+            chip.type = "button";
+            chip.addEventListener("click", function () { addItem(name); });
+            add.appendChild(chip);
+          });
+        }
+        sub.appendChild(add);
+        (share || row).insertAdjacentElement("afterend", sub);
+      }
+
+      if (more) {
+        more.addEventListener("click", function () {
+          if (budgetOpen.has(line)) budgetOpen["delete"](line); else budgetOpen.add(line);
+          if (budgetOpen.has(line) && !hasItems(line)) { line.items = [{ label: "", amount: 0, freq: "m" }]; save(); renderBudgetTotals(); }
+          syncLine(); buildSub();
+          if (sub && budgetOpen.has(line) && line.items && !line.items[0].label && !line.items[0].amount) sub.querySelector("input").focus();
+        });
+      }
+
+      f.label.addEventListener("input", function () { line.label = f.label.value; save(); });
+      f.label.addEventListener("change", function () { if (sub) buildSub(); });
+      bindAmount(f.amount, line, function () { renderBudgetTotals(); });
+      f.freq.addEventListener("change", function () { line.freq = f.freq.value; save(); renderBudgetTotals(); });
       del.addEventListener("click", function () { list.splice(idx, 1); save(); buildBudgetList(kind); renderBudgetTotals(); });
+
+      syncLine();
+      buildSub();
     });
 
     var add = el("div", "b-add");
@@ -2133,9 +2250,9 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     plus.type = "button";
     plus.addEventListener("click", function () { addBudgetLine(kind, ""); });
     add.appendChild(plus);
-    var used = list.map(function (l) { return l.label; });
+    var usedLabels = list.map(function (l) { return l.label; });
     BUDGET_PRESETS[kind].forEach(function (name) {
-      if (used.indexOf(name) !== -1) return;
+      if (usedLabels.indexOf(name) !== -1) return;
       var chip = el("button", "btn b-chip", name);
       chip.type = "button";
       chip.addEventListener("click", function () { addBudgetLine(kind, name); });
@@ -2145,11 +2262,23 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
   }
 
   function addBudgetLine(kind, name) {
-    state.budget[kind].push({ label: name, amount: 0, freq: "m" });
+    var line = { label: name, amount: 0, freq: "m" };
+    // « Abonnements » est une sous-catégorie : on y range chaque abonnement, la
+    // ligne n'en pèse qu'une dans le budget.
+    var group = kind === "expenses" && name === "Abonnements";
+    if (group) { line.items = [{ label: "", amount: 0, freq: "m" }]; budgetOpen.add(line); }
+    state.budget[kind].push(line);
     save();
     buildBudgetList(kind);
     renderBudgetTotals();
-    var rows = $(kind === "income" ? "b-income" : "b-expenses").querySelectorAll(".b-row");
+    var host = $(kind === "income" ? "b-income" : "b-expenses");
+    if (group) {
+      var subs = host.querySelectorAll(".b-subrow");
+      var sr = subs[subs.length - 1];
+      if (sr) sr.querySelector("input").focus();
+      return;
+    }
+    var rows = host.querySelectorAll(".b-row:not(.b-subrow)");
     var last = rows[rows.length - 1];
     if (last) last.querySelector(name ? ".b-amount" : "input").focus();
   }
@@ -2235,8 +2364,9 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       var l = state.budget.expenses[i];
       if (!s || !l) return;
       var m = monthlyOf(l);
-      s.textContent = l.amount > 0
-        ? (l.freq === "y" ? fmtMoney(round2(m)) + " par mois" : "") + (l.freq === "y" && inc > 0 ? " · " : "") + (inc > 0 ? nfRate.format(Math.round((m / inc) * 1000) / 10) + " % des revenus" : "")
+      var yearly = !hasItems(l) && l.freq === "y";
+      s.textContent = m > 0
+        ? (yearly ? fmtMoney(round2(m)) + " par mois" : "") + (yearly && inc > 0 ? " · " : "") + (inc > 0 ? nfRate.format(Math.round((m / inc) * 1000) / 10) + " % des revenus" : "")
         : "";
       s.hidden = !s.textContent;
     });
