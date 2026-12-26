@@ -744,6 +744,45 @@ details.info > summary:hover { color: var(--ink); }
 .goal-eta strong { font-weight: 600; color: var(--ink-2); }
 .goal.is-done .goal-eta strong { color: var(--pos); }
 
+.tabs { display: inline-flex; gap: 2px; align-self: flex-start; background: var(--surface-3); border-radius: 999px; padding: 3px; margin-top: 14px; }
+.tab { border: 0; background: transparent; color: var(--ink-2); font-size: 12.5px; padding: 6px 16px; border-radius: 999px; cursor: pointer; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+.view { display: flex; flex-direction: column; gap: 20px; }
+.view[hidden] { display: none; }
+
+.summary-budget { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 1080px) { .summary-budget { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px)  { .summary-budget { grid-template-columns: 1fr; } }
+.budget-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 1080px) { .budget-grid { grid-template-columns: 1fr; } }
+
+.b-list { padding: 8px 16px 14px; display: flex; flex-direction: column; gap: 6px; }
+.b-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px 92px 30px; gap: 8px; align-items: center; }
+.b-row input, .b-row select, .b-margin input {
+  min-width: 0; padding: 7px 9px; font-size: 13px; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px;
+}
+.b-row input.b-amount, .b-margin input { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.b-row .b-del { border: 0; background: transparent; color: var(--ink-3); cursor: pointer; width: 30px; height: 30px; border-radius: 8px; font-size: 16px; line-height: 1; }
+.b-row .b-del:hover { background: var(--out-hd); color: var(--out-ink); }
+.b-share { grid-column: 1 / -1; margin: -3px 0 2px; font-size: 11px; color: var(--ink-3); padding-left: 2px; }
+@media (max-width: 560px) { .b-row { grid-template-columns: minmax(0, 1fr) 100px 30px; } .b-row select { grid-column: 1 / 3; } }
+.b-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.b-add .btn { padding: 5px 10px; font-size: 12px; }
+.b-add .b-chip { border-style: dashed; color: var(--ink-3); }
+.b-empty { font-size: 12.5px; color: var(--ink-3); padding: 4px 2px 2px; }
+
+.b-base { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.b-base-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; font-size: 13px; color: var(--ink-2); }
+.b-base-line strong { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+.b-margin { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.b-margin input { width: 70px; }
+.b-verdict { font-size: 13px; line-height: 1.5; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.b-verdict strong { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+.b-verdict.is-ok { background: var(--accent-soft); border-color: var(--accent-line); }
+.b-verdict.is-warn { border-color: var(--neg); }
+
 footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; padding-top: 4px; }
 </style>
 
@@ -778,6 +817,13 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
 </header>
 
 <div class="shell">
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
+    <button type="button" class="tab" role="tab" id="tab-epargne" data-view="epargne" aria-selected="true">Épargne</button>
+    <button type="button" class="tab" role="tab" id="tab-budget" data-view="budget" aria-selected="false">Budget</button>
+  </nav>
+
+  <div class="view" id="view-epargne" role="tabpanel" aria-labelledby="tab-epargne">
 
   <section class="summary" id="summary" aria-label="Synthèse de l'année"></section>
 
@@ -902,6 +948,39 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     </div>
   </section>
 
+  </div><!-- /view-epargne -->
+
+  <div class="view" id="view-budget" role="tabpanel" aria-labelledby="tab-budget" hidden>
+
+    <section class="summary summary-budget" id="budget-summary" aria-label="Synthèse du budget"></section>
+
+    <section class="budget-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Revenus mensuels</h2>
+          <span class="hint">Salaire, aides, tout ce qui rentre chaque mois</span>
+        </div>
+        <div class="b-list" id="b-income"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Dépenses mensuelles</h2>
+          <span class="hint">Une dépense annuelle est ramenée au mois (÷ 12)</span>
+        </div>
+        <div class="b-list" id="b-expenses"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="budget-base">
+      <div class="panel-head">
+        <h2>Estimer ma Base</h2>
+        <span class="hint">La Base, c'est ce que vous voulez mettre de côté chaque mois (épargne + invest)</span>
+      </div>
+      <div class="b-base" id="b-base"></div>
+    </section>
+
+  </div><!-- /view-budget -->
+
   <footer class="credits">Vos données restent dans ce navigateur — rien n'est envoyé sur un serveur.</footer>
 </div>
 
@@ -967,7 +1046,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
 
   function defaultState() {
     var y = String(new Date().getFullYear());
-    var st = { version: 1, theme: "system", opening: { livret: 0, pea: 0, pel: 0, cto: 0 }, goals: { livret: 0, pea: 0, pel: 0, cto: 0 }, goalDates: { livret: "", pea: "", pel: "", cto: "" }, current: y, years: {} };
+    var st = { version: 1, theme: "system", opening: { livret: 0, pea: 0, pel: 0, cto: 0 }, goals: { livret: 0, pea: 0, pel: 0, cto: 0 }, goalDates: { livret: "", pea: "", pel: "", cto: "" }, budget: { income: [], expenses: [], margin: 0 }, current: y, years: {} };
     st.years[y] = emptyYear();
     // Seed the current rates once so the cumuls mean something from the first keystroke.
     st.years[y].rows[RATE_ROW].tLivret = 3;
@@ -1114,6 +1193,22 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
         var d = String(raw.goalDates[k] || "");
         st.goalDates[k] = /^\d{4}-(0[1-9]|1[0-2])$/.test(d) ? d : "";
       });
+    }
+    if (raw.budget) {
+      var cleanLines = function (list) {
+        return (Array.isArray(list) ? list : []).slice(0, 60).map(function (l) {
+          return {
+            label: String((l && l.label) || "").slice(0, 80),
+            amount: Math.max(0, Number(l && l.amount) || 0),
+            freq: l && l.freq === "y" ? "y" : "m"
+          };
+        });
+      };
+      st.budget = {
+        income: cleanLines(raw.budget.income),
+        expenses: cleanLines(raw.budget.expenses),
+        margin: Math.min(100, Math.max(0, Number(raw.budget.margin) || 0))
+      };
     }
     st.theme = raw.theme === "light" || raw.theme === "dark" ? raw.theme : "system";
     st.current = st.years[raw.current] ? raw.current : sortedYears(st)[0];
@@ -1969,6 +2064,224 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     });
   }
 
+  /* ==========================================================
+     BUDGET — revenus et dépenses mensuels, pour estimer la Base
+     ========================================================== */
+
+  var BUDGET_PRESETS = {
+    income: ["Salaire", "Aides (APL, CAF…)", "Autres revenus"],
+    expenses: ["Loyer / crédit", "Courses", "Transports", "Abonnements", "Assurances", "Loisirs"]
+  };
+  var budgetEls = {};
+  var budgetRef = null;
+
+  /** Montant ramené au mois : une ligne annuelle compte pour un douzième. */
+  function monthlyOf(line) { return line.freq === "y" ? line.amount / 12 : line.amount; }
+  function budgetSum(list) { return list.reduce(function (t, l) { return t + monthlyOf(l); }, 0); }
+
+  function buildBudgetList(kind) {
+    var host = $(kind === "income" ? "b-income" : "b-expenses");
+    host.innerHTML = "";
+    var list = state.budget[kind];
+    budgetEls[kind] = { shares: [] };
+
+    if (!list.length) host.appendChild(el("div", "b-empty", kind === "income" ? "Aucun revenu saisi." : "Aucune dépense saisie."));
+
+    list.forEach(function (line, idx) {
+      var row = el("div", "b-row");
+      var label = el("input");
+      label.type = "text";
+      label.value = line.label;
+      label.placeholder = kind === "income" ? "Revenu" : "Dépense";
+      label.setAttribute("aria-label", "Libellé");
+      var amount = el("input", "b-amount");
+      amount.type = "text";
+      amount.inputMode = "decimal";
+      amount.placeholder = "0";
+      amount.value = line.amount ? fmtMoney(line.amount) : "";
+      amount.setAttribute("aria-label", "Montant");
+      var freq = el("select");
+      [["m", "par mois"], ["y", "par an"]].forEach(function (o) {
+        var opt = el("option", "", o[1]); opt.value = o[0]; freq.appendChild(opt);
+      });
+      freq.value = line.freq;
+      freq.setAttribute("aria-label", "Fréquence");
+      var del = el("button", "b-del", "×");
+      del.type = "button";
+      del.title = "Supprimer la ligne";
+      del.setAttribute("aria-label", "Supprimer la ligne");
+      [label, amount, freq, del].forEach(function (n) { row.appendChild(n); });
+      host.appendChild(row);
+
+      var share = null;
+      if (kind === "expenses") {
+        share = el("div", "b-share", "");
+        host.appendChild(share);
+        budgetEls[kind].shares[idx] = share;
+      }
+
+      label.addEventListener("input", function () { line.label = label.value; save(); });
+      amount.addEventListener("focus", function () { amount.value = line.amount ? String(line.amount).replace(".", ",") : ""; amount.select(); });
+      amount.addEventListener("input", function () { line.amount = Math.max(0, parseNum(amount.value) || 0); save(); renderBudgetTotals(); });
+      amount.addEventListener("blur", function () { amount.value = line.amount ? fmtMoney(line.amount) : ""; });
+      freq.addEventListener("change", function () { line.freq = freq.value; save(); renderBudgetTotals(); });
+      del.addEventListener("click", function () { list.splice(idx, 1); save(); buildBudgetList(kind); renderBudgetTotals(); });
+    });
+
+    var add = el("div", "b-add");
+    var plus = el("button", "btn", "+ Ajouter une ligne");
+    plus.type = "button";
+    plus.addEventListener("click", function () { addBudgetLine(kind, ""); });
+    add.appendChild(plus);
+    var used = list.map(function (l) { return l.label; });
+    BUDGET_PRESETS[kind].forEach(function (name) {
+      if (used.indexOf(name) !== -1) return;
+      var chip = el("button", "btn b-chip", name);
+      chip.type = "button";
+      chip.addEventListener("click", function () { addBudgetLine(kind, name); });
+      add.appendChild(chip);
+    });
+    host.appendChild(add);
+  }
+
+  function addBudgetLine(kind, name) {
+    state.budget[kind].push({ label: name, amount: 0, freq: "m" });
+    save();
+    buildBudgetList(kind);
+    renderBudgetTotals();
+    var rows = $(kind === "income" ? "b-income" : "b-expenses").querySelectorAll(".b-row");
+    var last = rows[rows.length - 1];
+    if (last) last.querySelector(name ? ".b-amount" : "input").focus();
+  }
+
+  /** Base moyenne saisie dans l'année affichée (mois renseignés seulement). */
+  function averageBase() {
+    var rows = state.years[state.current].rows, n = 0, t = 0;
+    rows.forEach(function (r) { if (r.base != null && r.base > 0) { n++; t += r.base; } });
+    return n ? { avg: t / n, months: n } : null;
+  }
+
+  function buildBudgetBase() {
+    var host = $("b-base");
+    host.innerHTML = "";
+    var line = el("div", "b-base-line");
+    var margin = el("label", "b-margin");
+    margin.appendChild(document.createTextNode("Marge de sécurité"));
+    var input = el("input");
+    input.type = "text";
+    input.inputMode = "decimal";
+    input.setAttribute("aria-label", "Marge de sécurité en pourcentage");
+    margin.appendChild(input);
+    margin.appendChild(document.createTextNode("% de la capacité d'épargne laissés de côté"));
+    line.appendChild(margin);
+    host.appendChild(line);
+    var verdict = el("div", "b-verdict");
+    host.appendChild(verdict);
+    var actions = el("div", "b-add");
+    var apply = el("button", "btn btn-primary", "");
+    apply.type = "button";
+    actions.appendChild(apply);
+    host.appendChild(actions);
+    budgetEls.base = { margin: input, verdict: verdict, apply: apply };
+
+    input.addEventListener("focus", function () { input.value = state.budget.margin ? String(state.budget.margin).replace(".", ",") : ""; input.select(); });
+    input.addEventListener("input", function () {
+      state.budget.margin = Math.min(100, Math.max(0, parseNum(input.value) || 0));
+      save();
+      renderBudgetTotals();
+    });
+    input.addEventListener("blur", function () { input.value = state.budget.margin ? nfRate.format(state.budget.margin) : "0"; });
+    apply.addEventListener("click", applyBudgetBase);
+  }
+
+  function proposedBase() {
+    var capacity = budgetSum(state.budget.income) - budgetSum(state.budget.expenses);
+    return Math.max(0, Math.floor(capacity * (1 - state.budget.margin / 100)));
+  }
+
+  function applyBudgetBase() {
+    var value = proposedBase();
+    var rows = state.years[state.current].rows;
+    var differs = rows.some(function (r) { return r.base != null && Math.abs(r.base - value) > 0.005; });
+    if (differs && !window.confirm("Remplacer les Bases déjà saisies de " + state.current + " par " + fmtMoney0(value) + " par mois ?")) return;
+    rows.forEach(function (r) { r.base = value > 0 ? value : null; });
+    save();
+    render();
+  }
+
+  function renderBudgetTotals() {
+    var inc = budgetSum(state.budget.income);
+    var exp = budgetSum(state.budget.expenses);
+    var cap = inc - exp;
+    var rate = inc > 0 ? (cap / inc) * 100 : 0;
+
+    var host = $("budget-summary");
+    host.innerHTML = "";
+    host.appendChild(tile({ label: "Revenus / mois", value: fmtCompact(inc), foot: state.budget.income.length + (state.budget.income.length > 1 ? " lignes" : " ligne") }));
+    host.appendChild(tile({ label: "Dépenses / mois", value: fmtCompact(exp), foot: inc > 0 ? "<strong>" + nfRate.format(Math.round((exp / inc) * 1000) / 10) + " %</strong> des revenus" : state.budget.expenses.length + (state.budget.expenses.length > 1 ? " lignes" : " ligne") }));
+    host.appendChild(tile({
+      cls: "hero", label: "Capacité d'épargne / mois", value: (cap > 0 ? "+" : "") + fmtCompact(cap),
+      tone: cap < -0.005 ? "neg" : (cap > 0.005 ? "pos" : ""),
+      foot: "Revenus − dépenses · <strong>" + fmtCompact(cap * 12) + "</strong> par an"
+    }));
+    host.appendChild(tile({
+      label: "Taux d'épargne", value: inc > 0 ? nfRate.format(Math.round(rate * 10) / 10) + " %" : "—",
+      tone: inc > 0 ? (rate < -0.05 ? "neg" : "") : "",
+      foot: inc > 0 ? "de vos revenus peut être mis de côté" : "Saisissez vos revenus"
+    }));
+
+    // Part de chaque dépense dans les revenus.
+    (budgetEls.expenses ? budgetEls.expenses.shares : []).forEach(function (s, i) {
+      var l = state.budget.expenses[i];
+      if (!s || !l) return;
+      var m = monthlyOf(l);
+      s.textContent = l.amount > 0
+        ? (l.freq === "y" ? fmtMoney(round2(m)) + " par mois" : "") + (l.freq === "y" && inc > 0 ? " · " : "") + (inc > 0 ? nfRate.format(Math.round((m / inc) * 1000) / 10) + " % des revenus" : "")
+        : "";
+      s.hidden = !s.textContent;
+    });
+
+    var b = budgetEls.base;
+    if (!b) return;
+    var base = proposedBase();
+    if (b.margin !== document.activeElement) b.margin.value = state.budget.margin ? nfRate.format(state.budget.margin) : "0";
+    var cur = averageBase();
+    var html, cls = "";
+    if (inc <= 0 && exp <= 0) {
+      html = "Saisissez vos revenus et vos dépenses pour calculer une Base réaliste.";
+    } else if (cap <= 0) {
+      html = "Vos dépenses atteignent ou dépassent vos revenus : <strong>aucune capacité d'épargne</strong> sur ce budget (" + fmtMoney0(cap) + "/mois).";
+      cls = "is-warn";
+    } else {
+      html = "Base conseillée : <strong>" + fmtMoney0(base) + "/mois</strong>"
+        + (state.budget.margin > 0 ? " (capacité " + fmtMoney0(cap) + " moins " + nfRate.format(state.budget.margin) + " % de marge)" : " (toute la capacité d'épargne)") + ".";
+      if (cur) {
+        var gap = cur.avg - base;
+        if (Math.abs(gap) < 0.5) html += " C'est exactement votre Base actuelle.";
+        else if (gap > 0) { html += " Votre Base " + state.current + " est en moyenne de <strong>" + fmtMoney0(cur.avg) + "</strong> : elle dépasse de <strong>" + fmtMoney0(gap) + "</strong> ce que ce budget permet."; cls = "is-warn"; }
+        else { html += " Votre Base " + state.current + " est en moyenne de <strong>" + fmtMoney0(cur.avg) + "</strong> : vous avez <strong>" + fmtMoney0(-gap) + "</strong> de marge en plus."; cls = "is-ok"; }
+      } else cls = "is-ok";
+    }
+    b.verdict.className = "b-verdict" + (cls ? " " + cls : "");
+    b.verdict.innerHTML = html;
+    b.apply.textContent = "Utiliser " + fmtMoney0(base) + " comme Base pour " + state.current;
+    b.apply.disabled = base <= 0;
+  }
+
+  /* ---- onglets ---- */
+
+  function showView(name) {
+    if (name !== "budget") name = "epargne";
+    ["epargne", "budget"].forEach(function (v) {
+      $("view-" + v).hidden = v !== name;
+      $("tab-" + v).setAttribute("aria-selected", v === name ? "true" : "false");
+    });
+    if (name === "budget") renderBudgetTotals();
+    else { drawWealth(); drawEffort(); }
+    var hash = name === "budget" ? "#budget" : "#epargne";
+    if (location.hash !== hash) { try { history.replaceState(null, "", hash); } catch (e) { /* file:// ou iframe */ } }
+  }
+
   function tile(o) {
     var n = el("div", "tile" + (o.cls ? " " + o.cls : ""));
     n.appendChild(el("div", "label", o.label));
@@ -2361,6 +2674,14 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     renderSummary();
     renderGoals();
     refreshRates();
+    // L'état peut être remplacé en bloc (import, synchronisation) : les listes
+    // du budget se reconstruisent alors sur le nouvel état.
+    if (budgetRef !== state.budget) {
+      budgetRef = state.budget;
+      buildBudgetList("income");
+      buildBudgetList("expenses");
+    }
+    renderBudgetTotals();
     drawWealth();
     drawEffort();
     ENVELOPES.forEach(function (e) { var k = e.key;
@@ -2540,9 +2861,16 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
   buildBody();
   buildRates();
   buildGoals();
+  buildBudgetBase();
   bindCells();
   bindTools();
   render();
+  $("tabs").addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest(".tab") : null;
+    if (b) showView(b.dataset.view);
+  });
+  window.addEventListener("hashchange", function () { showView(location.hash === "#budget" ? "budget" : "epargne"); });
+  showView(location.hash === "#budget" ? "budget" : "epargne");
   if (!storageOK) setPill("off", "Stockage bloqué — exportez");
 
   /* ---------------- détail d'une case : boîte de dialogue ---------------- */

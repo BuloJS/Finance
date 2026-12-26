@@ -90,6 +90,9 @@ function hasContent(state) {
   const opening = state.opening || {};
   if (["livret", "pea", "pel", "cto"].some((k) => Number(opening[k]) > 0)) return true;
 
+  const budget = state.budget || {};
+  if ([...(budget.income || []), ...(budget.expenses || [])].some((l) => Number(l?.amount) > 0)) return true;
+
   const goals = state.goals || {};
   if (["livret", "pea", "pel", "cto"].some((k) => Number(goals[k]) > 0)) return true;
 
