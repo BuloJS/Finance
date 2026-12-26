@@ -684,6 +684,25 @@ details.info > summary:hover { color: var(--ink); }
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 7px;
 }
 
+.goals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 14px 16px 16px; }
+@media (max-width: 1080px) { .goals { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px)  { .goals { grid-template-columns: 1fr; } }
+.goal { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
+.goal-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; }
+.goal-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.goal-pct { margin-left: auto; font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.goal-now { font-family: var(--mono); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.goal-target { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-2); }
+.goal-target input {
+  flex: 1; min-width: 0; padding: 5px 9px; text-align: right;
+  font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 7px;
+}
+.goal .meter { margin-top: 2px; background: var(--grid); }
+.goal-eta { font-size: 11.5px; color: var(--ink-3); min-height: 1.3em; }
+.goal-eta strong { font-weight: 600; color: var(--ink-2); }
+.goal.is-done .goal-eta strong { color: var(--pos); }
+
 footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; padding-top: 4px; }
 </style>
 
@@ -720,6 +739,14 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
 <div class="shell">
 
   <section class="summary" id="summary" aria-label="Synthèse de l'année"></section>
+
+  <section class="panel" id="goals-panel">
+    <div class="panel-head">
+      <h2>Objectifs</h2>
+      <span class="hint">Montant à atteindre par enveloppe · estimation au rythme de l'année affichée</span>
+    </div>
+    <div class="goals" id="goals"></div>
+  </section>
 
   <section class="panel">
     <div class="panel-head">
@@ -781,6 +808,8 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
             <dd>Un taux est <strong>annuel</strong> : il se saisit une seule fois, sur la ligne de décembre, et vaut pour les douze mois de l'année. Laissé vide, il reprend celui de l'année précédente.</dd>
             <dt>Quand les intérêts tombent</dt>
             <dd>Livret et PEL : les intérêts s'accumulent chaque mois mais ne sont versés qu'en <strong>décembre</strong>, comme à la banque. Les cumuls de janvier à novembre sont donc plats si vous ne versez rien — c'est normal. PEA et CTO : le taux est une hypothèse de performance de marché, appliquée en continu.</dd>
+            <dt>Objectifs</dt>
+            <dd>Un montant cible par enveloppe. La progression compare le solde du dernier mois saisi à la cible ; la date estimée prolonge le rythme moyen de versement de l'année affichée, avec son taux. C'est une estimation : elle n'agit sur aucune case.</dd>
             <dt>Formats acceptés</dt>
             <dd><code>1200</code>, <code>1 200,50</code>, <code>1200.5</code>, <code>-80</code></dd>
             <dt>Sauvegarde</dt>
@@ -887,7 +916,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
 
   function defaultState() {
     var y = String(new Date().getFullYear());
-    var st = { version: 1, theme: "system", opening: { livret: 0, pea: 0, pel: 0, cto: 0 }, current: y, years: {} };
+    var st = { version: 1, theme: "system", opening: { livret: 0, pea: 0, pel: 0, cto: 0 }, goals: { livret: 0, pea: 0, pel: 0, cto: 0 }, current: y, years: {} };
     st.years[y] = emptyYear();
     // Seed the current rates once so the cumuls mean something from the first keystroke.
     st.years[y].rows[RATE_ROW].tLivret = 3;
@@ -1019,6 +1048,14 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
         pea: Number(raw.opening.pea) || 0,
         pel: Number(raw.opening.pel) || 0,
         cto: Number(raw.opening.cto) || 0
+      };
+    }
+    if (raw.goals) {
+      st.goals = {
+        livret: Math.max(0, Number(raw.goals.livret) || 0),
+        pea: Math.max(0, Number(raw.goals.pea) || 0),
+        pel: Math.max(0, Number(raw.goals.pel) || 0),
+        cto: Math.max(0, Number(raw.goals.cto) || 0)
       };
     }
     st.theme = raw.theme === "light" || raw.theme === "dark" ? raw.theme : "system";
@@ -1653,6 +1690,110 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     }));
   }
 
+  /* ==========================================================
+     OBJECTIFS — un montant cible par enveloppe
+     ========================================================== */
+
+  var goalEls = {};
+  var nfMonth = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
+
+  function buildGoals() {
+    var host = $("goals");
+    ENVELOPES.forEach(function (e) {
+      var card = el("div", "goal");
+      var head = el("div", "goal-head");
+      var dot = el("span", "goal-dot");
+      dot.style.background = "var(" + e.color + ")";
+      head.appendChild(dot);
+      head.appendChild(el("span", "", e.label));
+      var pct = el("span", "goal-pct", "");
+      head.appendChild(pct);
+      var now = el("div", "goal-now", "");
+      var target = el("label", "goal-target");
+      target.appendChild(el("span", "", "Objectif"));
+      var input = el("input");
+      input.className = "num";
+      input.setAttribute("inputmode", "decimal");
+      input.setAttribute("aria-label", "Objectif " + e.label);
+      input.placeholder = "—";
+      target.appendChild(input);
+      var meter = el("div", "meter");
+      var fill = el("span");
+      fill.style.background = "var(" + e.color + ")";
+      meter.appendChild(fill);
+      var eta = el("div", "goal-eta", "");
+      [head, now, target, meter, eta].forEach(function (n) { card.appendChild(n); });
+      host.appendChild(card);
+
+      input.addEventListener("focus", function () {
+        input.value = state.goals[e.key] ? String(state.goals[e.key]).replace(".", ",") : "";
+      });
+      input.addEventListener("blur", function () {
+        state.goals[e.key] = Math.max(0, parseNum(input.value) || 0);
+        save();
+        render();
+      });
+      input.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") input.blur();
+      });
+      goalEls[e.key] = { card: card, pct: pct, now: now, input: input, fill: fill, eta: eta };
+    });
+  }
+
+  /**
+   * Où en est l'enveloppe, et quand atteindra-t-elle la cible ?
+   * Solde = celui du dernier mois saisi de l'année affichée (à défaut, le report).
+   * Rythme = versements + rentrées affectées, en moyenne sur les mois saisis.
+   * La projection capitalise chaque mois au taux de l'année : une estimation,
+   * qui ne modifie aucune case.
+   */
+  function goalStatus(key) {
+    var goal = state.goals[key] || 0;
+    var lines = view.lines;
+    var last = -1, active = 0, added = 0;
+    lines.forEach(function (l, i) {
+      if (l.filled) { last = i; active++; added += (l.deposits[key] || 0) + (l.allocated[key] || 0); }
+    });
+    var now = last >= 0 ? lines[last].cumuls[key] : (view.start[key] || 0);
+    var pace = active ? added / active : 0;
+    var rate = lines[11].rates[key] || 0;
+    var res = { goal: goal, now: now, pace: pace, rate: rate, months: null, done: goal > 0 && now >= goal - 0.005 };
+    if (goal <= 0 || res.done) return res;
+    if (pace <= 0 && (rate <= 0 || now <= 0)) return res;
+    var bal = now;
+    for (var n = 1; n <= 600; n++) {
+      bal = bal * (1 + rate / 1200) + pace;
+      if (bal >= goal - 0.005) { res.months = n; res.when = new Date(Number(state.current), last + n, 1); return res; }
+    }
+    res.months = -1;
+    return res;
+  }
+
+  function renderGoals() {
+    ENVELOPES.forEach(function (e) {
+      var g = goalStatus(e.key);
+      var o = goalEls[e.key];
+      o.now.textContent = fmtMoney0(g.now);
+      if (o.input !== document.activeElement) o.input.value = g.goal ? fmtMoney(g.goal) : "";
+      o.card.classList.toggle("is-done", g.done);
+      if (g.goal > 0) {
+        var pct = Math.max(0, Math.min(100, (g.now / g.goal) * 100));
+        o.fill.style.width = pct + "%";
+        o.pct.textContent = nfRate.format(Math.floor(pct * 10) / 10) + " %";
+      } else {
+        o.fill.style.width = "0%";
+        o.pct.textContent = "";
+      }
+      var txt;
+      if (g.goal <= 0) txt = "Fixez un montant à atteindre";
+      else if (g.done) txt = "<strong>Objectif atteint</strong> · " + fmtMoney0(g.now - g.goal) + " au-dessus";
+      else if (g.months == null) txt = "Reste <strong>" + fmtMoney0(g.goal - g.now) + "</strong> · aucun versement saisi pour estimer une date";
+      else if (g.months < 0) txt = "Reste <strong>" + fmtMoney0(g.goal - g.now) + "</strong> · au-delà de 50 ans à ce rythme";
+      else txt = "Reste <strong>" + fmtMoney0(g.goal - g.now) + "</strong> · vers <strong>" + nfMonth.format(g.when) + "</strong> à " + fmtMoney0(g.pace) + "/mois";
+      o.eta.innerHTML = txt;
+    });
+  }
+
   function tile(o) {
     var n = el("div", "tile" + (o.cls ? " " + o.cls : ""));
     n.appendChild(el("div", "label", o.label));
@@ -2043,6 +2184,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     renderYears();
     refreshTable();
     renderSummary();
+    renderGoals();
     drawWealth();
     drawEffort();
     ENVELOPES.forEach(function (e) { var k = e.key;
@@ -2220,6 +2362,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
   applyTheme();
   buildHead();
   buildBody();
+  buildGoals();
   bindCells();
   bindTools();
   render();
