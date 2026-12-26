@@ -736,6 +736,10 @@ details.info > summary:hover { color: var(--ink); }
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 7px;
 }
 .goal .meter { margin-top: 2px; background: var(--grid); }
+.goal-target input[type="month"] { font-family: var(--mono); text-align: left; }
+.goal-advice { font-size: 12px; color: var(--ink-2); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 8px; padding: 7px 10px; line-height: 1.4; }
+.goal-advice strong { font-family: var(--mono); font-weight: 600; color: var(--accent-ink); }
+.goal-advice[hidden] { display: none; }
 .goal-eta { font-size: 11.5px; color: var(--ink-3); min-height: 1.3em; }
 .goal-eta strong { font-weight: 600; color: var(--ink-2); }
 .goal.is-done .goal-eta strong { color: var(--pos); }
@@ -844,7 +848,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
             <dt>Quand les intérêts tombent</dt>
             <dd>Livret et PEL : les intérêts s'accumulent chaque mois mais ne sont versés qu'en <strong>décembre</strong>, comme à la banque. Les cumuls de janvier à novembre sont donc plats si vous ne versez rien — c'est normal. PEA et CTO : le taux est une hypothèse de performance de marché, appliquée en continu.</dd>
             <dt>Objectifs</dt>
-            <dd>Un montant cible par enveloppe. La progression compare le solde du dernier mois saisi à la cible ; la date estimée prolonge le rythme moyen de versement de l'année affichée, avec son taux. C'est une estimation : elle n'agit sur aucune case.</dd>
+            <dd>Un montant cible par enveloppe. La progression compare le solde du dernier mois saisi à la cible ; la date estimée prolonge le rythme moyen de versement de l'année affichée, avec son taux. Avec une <strong>échéance</strong>, un conseil indique le versement mensuel constant nécessaire pour atteindre la cible à cette date (au taux de l'année affichée). C'est une estimation : elle n'agit sur aucune case.</dd>
             <dt>Formats acceptés</dt>
             <dd><code>1200</code>, <code>1 200,50</code>, <code>1200.5</code>, <code>-80</code></dd>
             <dt>Sauvegarde</dt>
@@ -963,7 +967,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
 
   function defaultState() {
     var y = String(new Date().getFullYear());
-    var st = { version: 1, theme: "system", opening: { livret: 0, pea: 0, pel: 0, cto: 0 }, goals: { livret: 0, pea: 0, pel: 0, cto: 0 }, current: y, years: {} };
+    var st = { version: 1, theme: "system", opening: { livret: 0, pea: 0, pel: 0, cto: 0 }, goals: { livret: 0, pea: 0, pel: 0, cto: 0 }, goalDates: { livret: "", pea: "", pel: "", cto: "" }, current: y, years: {} };
     st.years[y] = emptyYear();
     // Seed the current rates once so the cumuls mean something from the first keystroke.
     st.years[y].rows[RATE_ROW].tLivret = 3;
@@ -1104,6 +1108,12 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
         pel: Math.max(0, Number(raw.goals.pel) || 0),
         cto: Math.max(0, Number(raw.goals.cto) || 0)
       };
+    }
+    if (raw.goalDates) {
+      ["livret", "pea", "pel", "cto"].forEach(function (k) {
+        var d = String(raw.goalDates[k] || "");
+        st.goalDates[k] = /^\d{4}-(0[1-9]|1[0-2])$/.test(d) ? d : "";
+      });
     }
     st.theme = raw.theme === "light" || raw.theme === "dark" ? raw.theme : "system";
     st.current = st.years[raw.current] ? raw.current : sortedYears(st)[0];
@@ -1822,12 +1832,27 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       input.setAttribute("aria-label", "Objectif " + e.label);
       input.placeholder = "—";
       target.appendChild(input);
+      var due = el("label", "goal-target");
+      due.appendChild(el("span", "", "Échéance"));
+      var dueInput = el("input");
+      dueInput.type = "month";
+      dueInput.placeholder = "AAAA-MM";
+      dueInput.setAttribute("aria-label", "Échéance " + e.label);
+      due.appendChild(dueInput);
       var meter = el("div", "meter");
       var fill = el("span");
       fill.style.background = "var(" + e.color + ")";
       meter.appendChild(fill);
       var eta = el("div", "goal-eta", "");
-      [head, now, target, meter, eta].forEach(function (n) { card.appendChild(n); });
+      var advice = el("div", "goal-advice");
+      advice.hidden = true;
+      [head, now, target, due, meter, eta, advice].forEach(function (n) { card.appendChild(n); });
+      dueInput.addEventListener("change", function () {
+        var d = String(dueInput.value || "");
+        state.goalDates[e.key] = /^\d{4}-(0[1-9]|1[0-2])$/.test(d) ? d : "";
+        save();
+        render();
+      });
       host.appendChild(card);
 
       input.addEventListener("focus", function () {
@@ -1841,7 +1866,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       input.addEventListener("keydown", function (ev) {
         if (ev.key === "Enter") input.blur();
       });
-      goalEls[e.key] = { card: card, pct: pct, now: now, input: input, fill: fill, eta: eta };
+      goalEls[e.key] = { card: card, pct: pct, now: now, input: input, due: dueInput, fill: fill, eta: eta, advice: advice };
     });
   }
 
@@ -1863,6 +1888,7 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     var pace = active ? added / active : 0;
     var rate = lines[11].rates[key] || 0;
     var res = { goal: goal, now: now, pace: pace, rate: rate, months: null, done: goal > 0 && now >= goal - 0.005 };
+    res.advice = goalAdvice(key, goal, now, rate, last, res.done);
     if (goal <= 0 || res.done) return res;
     if (pace <= 0 && (rate <= 0 || now <= 0)) return res;
     var bal = now;
@@ -1872,6 +1898,30 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
     }
     res.months = -1;
     return res;
+  }
+
+  /**
+   * Combien verser par mois pour atteindre la cible à l'échéance choisie ?
+   * Mensualité constante p telle que  now·(1+i)^n + p·((1+i)^n − 1)/i = cible,
+   * avec i le taux mensuel de l'année et n le nombre de mois restants entre le
+   * dernier mois saisi (dont on connaît le solde) et le mois d'échéance inclus.
+   */
+  function goalAdvice(key, goal, now, rate, last, done) {
+    var due = state.goalDates[key];
+    if (!due || goal <= 0 || done) return null;
+    var parts = due.split("-");
+    var n = (Number(parts[0]) - Number(state.current)) * 12 + (Number(parts[1]) - 1 - last);
+    if (n <= 0) return { late: true, due: due };
+    var i = rate / 1200;
+    var growth = Math.pow(1 + i, n);
+    var annuity = i > 0 ? (growth - 1) / i : n;
+    var pay = (goal - now * growth) / annuity;
+    return { months: n, due: due, pay: Math.max(0, pay), covered: pay <= 0.005 };
+  }
+
+  function dueLabel(due) {
+    var p = due.split("-");
+    return nfMonth.format(new Date(Number(p[0]), Number(p[1]) - 1, 1));
   }
 
   function renderGoals() {
@@ -1896,6 +1946,26 @@ footer.credits { text-align: center; color: var(--ink-3); font-size: 11.5px; pad
       else if (g.months < 0) txt = "Reste <strong>" + fmtMoney0(g.goal - g.now) + "</strong> · au-delà de 50 ans à ce rythme";
       else txt = "Reste <strong>" + fmtMoney0(g.goal - g.now) + "</strong> · vers <strong>" + nfMonth.format(g.when) + "</strong> à " + fmtMoney0(g.pace) + "/mois";
       o.eta.innerHTML = txt;
+
+      if (o.due !== document.activeElement) o.due.value = state.goalDates[e.key] || "";
+      var a = g.advice;
+      if (!a) {
+        o.advice.hidden = true;
+        o.advice.innerHTML = "";
+      } else if (a.late) {
+        o.advice.hidden = false;
+        o.advice.innerHTML = "L'échéance <strong>" + dueLabel(a.due) + "</strong> est déjà passée pour ce solde : choisissez une date plus lointaine.";
+      } else if (a.covered) {
+        o.advice.hidden = false;
+        o.advice.innerHTML = "Pour <strong>" + dueLabel(a.due) + "</strong> : le solde actuel suffit avec le seul rendement, aucun versement nécessaire.";
+      } else {
+        var diff = a.pay - g.pace;
+        var cmp = g.pace > 0
+          ? " (rythme actuel " + fmtMoney0(g.pace) + (Math.abs(diff) < 0.5 ? ", c'est le bon" : " : " + (diff > 0 ? "+" : "−") + fmtMoney0(Math.abs(diff))) + ")"
+          : "";
+        o.advice.hidden = false;
+        o.advice.innerHTML = "Pour <strong>" + dueLabel(a.due) + "</strong> : versez <strong>" + fmtMoney0(Math.ceil(a.pay)) + "/mois</strong> pendant " + a.months + " mois" + cmp + ".";
+      }
     });
   }
 
